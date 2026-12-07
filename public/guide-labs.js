@@ -115,12 +115,33 @@ const build=(el,arg)=>{
   if(w)new MutationObserver(()=>{const p=parseFloat(w.style.getPropertyValue("--p"));if(!isNaN(p))keep=p}).observe(w,{attributes:true,attributeFilter:["style"]});
 };
 PL.add("wipe",{kind:"look",title:hr?"Usporedba":"Compare",mount(el,arg){build(el,arg)}});
+// upload: {lab:"upload", title, note, kinds}   wherever the voice asks for files there is a file picker, at once: Choose files, the
+// progress of each, and the list of what is already there (the site's one private upload, window.Upload; kinds = the main list).
+const UT=hr?{pick:"Odaberite datoteke",have:"Vaše datoteke",sending:"Šaljem",done:"Učitano",failed:"Nije uspjelo"}
+  :{pick:"Choose files",have:"Your files",sending:"Sending",done:"Uploaded",failed:"Failed"};
+const upload=(el,arg)=>{
+  if(!window.Upload)return;const U=window.Upload,x=U.esc;
+  const b=document.createElement("div");b.className="upslot";
+  b.innerHTML=`${arg.note?`<p class="upnote">${x(arg.note)}</p>`:""}<label class="btn uppick"><input type="file" multiple accept=".mcd,.xmcd,.mcdx,.pdf,.zip"><span>${x(UT.pick)}</span></label>
+    ${arg.kinds?`<p class="note">${x(arg.kinds)}</p>`:""}<ul class="upnow" aria-live="polite"></ul><div class="uphave" hidden><p class="st-k">${x(UT.have)}</p><ul></ul></div>`;
+  el.appendChild(b);
+  const inp=b.querySelector("input"),now=b.querySelector(".upnow"),have=b.querySelector(".uphave");
+  const list=async()=>{const r=await fetch("/api/files").catch(()=>null);if(!r||!r.ok)return;const j=await r.json(),F=(j.files||[]).filter(f=>!f.q);
+    have.hidden=!F.length;have.querySelector("ul").innerHTML=F.map(f=>`<li><a href="/api/files/${x(f.id)}">${x(f.name)}</a> <span class="note">${U.size(f.size)}</span></li>`).join("")};
+  inp.onchange=async()=>{const files=[...inp.files];inp.value="";
+    for(const f of files){const li=document.createElement("li");li.innerHTML=`<span></span><div class="up-bar"><i></i></div>`;const t=li.firstChild,bar=li.querySelector("i");t.textContent=f.name+" · "+UT.sending+"…";now.appendChild(li);
+      try{await U.send(f,{progress:(p,tx)=>{bar.style.width=(p*100).toFixed(1)+"%";t.textContent=f.name+" · "+UT.sending+" "+tx}});li.classList.add("ok");bar.style.width="100%";t.textContent=UT.done+": "+f.name;list()}
+      catch(e){li.classList.add("err");t.textContent=UT.failed+": "+f.name+" ("+e.message+")"}}};
+  list();
+};
+PL.add("upload",{kind:"look",title:hr?"Vaše datoteke":"Your files",mount(el,arg){upload(el,arg)}});
+const EARLY={wipe:(n,w)=>{keep=null;build(n,w)},upload:(n,w)=>{n.insertAdjacentHTML("beforeend",`<h3 class="upttl">${window.Upload?Upload.esc(w.title||""):""}</h3>`);upload(n,w)}};
 if(box)fetch(box.dataset.episode).then(r=>r.json()).then(ep=>{
-  const L=ep.lines||[];if(!L.some(l=>l.wait&&l.wait.lab==="wipe"))return;
+  const L=ep.lines||[];if(!L.some(l=>l.wait&&EARLY[l.wait.lab]))return;
   const early=()=>{const slot=box.querySelector(".st-slot"),a=box.querySelector("audio");if(!slot||!a)return;
     const n=[...slot.querySelectorAll(".st-in:not(.out)")].pop();if(!n||n.classList.contains("st-lab")||n.classList.contains("st-start")||n.dataset.early)return;
-    const l=L[PodCore.lineAt(L,a.currentTime)];if(!l||!l.wait||l.wait.lab!=="wipe")return;
-    n.dataset.early="1";n.classList.remove("st-empty");n.classList.add("st-early");n.innerHTML="";keep=null;build(n,l.wait)};
+    const l=L[PodCore.lineAt(L,a.currentTime)];if(!l||!l.wait||!EARLY[l.wait.lab])return;
+    n.dataset.early="1";n.classList.remove("st-empty");n.classList.add("st-early","st-early-"+l.wait.lab);n.innerHTML="";EARLY[l.wait.lab](n,l.wait)};
   const hook=()=>{const slot=box.querySelector(".st-slot");if(!slot){setTimeout(hook,300);return}new MutationObserver(early).observe(slot,{childList:true});early()};
   hook();
 }).catch(()=>{})})();
