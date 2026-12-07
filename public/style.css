@@ -199,3 +199,11 @@ input:focus{border-color:var(--acc);outline:none}
 .mlink{margin:6px 0 10px;font-size:14px}
 .tbl{overflow-x:auto;margin:12px 0}.tbl table{border-collapse:collapse;width:100%;font-size:14px}.tbl th,.tbl td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 #kukljica.invite .wrap{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:18px 18px 8px;background:var(--surf)}
+.kkitems{display:grid;gap:22px;margin:8px 0 26px}
+.kkitem{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:center}
+.kkitem figure,.kkteaser{margin:0;position:relative}
+.kkitem img,.kkteaser img{width:100%;max-height:560px;object-fit:contain;border-radius:8px;background:#000;display:block}
+.kkitem figcaption,.kkteaser figcaption{font-size:11px;color:var(--ink3);margin-top:4px}
+.kkh{font-size:clamp(26px,5vw,44px)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+@media (max-width:720px){.kkitem{grid-template-columns:1fr}}
