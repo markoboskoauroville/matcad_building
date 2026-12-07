@@ -287,7 +287,7 @@ test("security headers on every answer; inline script only by its hash", async (
   const csp = r.headers.get("content-security-policy");
   assert.match(csp, /script-src 'self' https:\/\/accounts\.google\.com\/gsi\/client 'sha256-[A-Za-z0-9+/=]+'/);
   assert.ok(!/script-src[^;]*'unsafe-inline'/.test(csp)); assert.match(csp, /frame-ancestors 'none'/); assert.match(csp, /object-src 'none'/);
-  for (const [h, v] of [["x-frame-options", "DENY"], ["x-content-type-options", "nosniff"], ["referrer-policy", "same-origin"]]) assert.equal(r.headers.get(h), v);
+  for (const [h, v] of [["x-frame-options", "DENY"], ["x-content-type-options", "nosniff"], ["referrer-policy", "strict-origin-when-cross-origin"]]) assert.equal(r.headers.get(h), v);
   assert.match(r.headers.get("strict-transport-security"), /max-age=63072000/);
   const l = await call(env, "GET", "/login"); assert.match(l.headers.get("content-security-policy"), /default-src 'self'/);
 });

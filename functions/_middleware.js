@@ -13,7 +13,7 @@ export const csp = (hashes = []) => [
   "img-src 'self' data: blob: https://*.googleusercontent.com", "media-src 'self' blob:", `connect-src 'self' ${GSI}`, `frame-src ${GSI}`,
   "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'"].join("; ");
 const SEC = {
-  "content-security-policy": csp(), "x-frame-options": "DENY", "x-content-type-options": "nosniff", "referrer-policy": "same-origin",
+  "content-security-policy": csp(), "x-frame-options": "DENY", "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin",   // Google sign-in checks the origin from the Referer: only the origin leaves, never the path
   "strict-transport-security": "max-age=63072000; includeSubDomains", "x-robots-tag": "noindex, nofollow",
   "cross-origin-opener-policy": "same-origin-allow-popups", "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
 };
