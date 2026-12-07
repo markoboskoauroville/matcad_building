@@ -2,12 +2,13 @@
 // One section on screen, progress shown, every answer saved as it is written, any question may stay empty,
 // files attach to their question, "Send" can be repeated. Types: text, long, link, date, choice, files, photos, factcheck,
 // checklist (lines with have/show + files), repeat (blocks of fields, "add another").
+// QForm.mount(el, {q, all:true, lang}) draws the whole questionnaire at once (every section, then Send): the folder list.
 // QForm.mount(el, {q, only:[question ids], lang}) draws just those questions anywhere (the guide's questionnaire step): same fields,
 // same save (PUT /api/q/<id>), no sections, no Send; it returns {flush()} which saves what is still waiting,
 // and {has()}: is any of those questions answered now.
 (()=>{
 function mount(root,o={}){
-const id=o.q||root.dataset.q, L=(o.lang||root.dataset.lang)==="hr"?"hr":"en", T=window.TXT.q, RD=window.TXT.read, FACTS=window.TXT.facts||[], ONLY=o.only||null;
+const id=o.q||root.dataset.q, L=(o.lang||root.dataset.lang)==="hr"?"hr":"en", T=window.TXT.q, RD=window.TXT.read, FACTS=window.TXT.facts||[], ONLY=o.only||null, ALL=!!o.all;
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const rp=(text,tag="p",cls="")=>`<div class="rp ${cls}"><button class="rd" type="button" aria-label="${esc(RD)}">${esc(RD)}</button><${tag} class="rt" data-read>${esc(text)}</${tag}></div>`;
 const EX=L==="hr"?{h:"Dodatni dokumenti",p:"Sve drugo što nam želite dati: dokumenti, fotografije, nacrti, bilo koja datoteka. Učitajte što god želite."}
@@ -19,7 +20,7 @@ const answered=()=>qs().filter(q=>A[q.id]!=null||F.some(f=>f.qid===q.id||String(
 async function load(){
   const [q,a,f]=await Promise.all([fetch(`/questionnaires/${id}.json`).then(r=>r.json()),fetch(`/api/q/${id}`).then(r=>r.json()),fetch(`/api/files?q=${id}`).then(r=>r.json())]);
   Q=q;Object.entries(a.answers||{}).forEach(([k,v])=>A[k]=v.v);sent=a.sent||[];F=f.files||[];
-  const m=!ONLY&&/#s(\d+)/.exec(location.hash);sec=m?Math.min(+m[1],Q.sections.length):0;draw();
+  const m=!ONLY&&!ALL&&/#s(\d+)/.exec(location.hash);sec=m?Math.min(+m[1],Q.sections.length):0;draw();
 }
 function save(qid,value){
   if(value===""||value==null||(typeof value==="object"&&!Object.keys(value).length))delete A[qid];else A[qid]=value;
@@ -30,6 +31,7 @@ function save(qid,value){
   timers[qid]=setTimeout(put,900);
 }
 function prog(){const p=root.querySelector(".qprog");if(!p)return;const n=qs().length,a=answered();
+  if(ALL){p.querySelector("span").textContent=`${a} / ${n} ${T.answered}`;p.querySelector("i").style.width=(n?a/n*100:0)+"%";return}
   p.querySelector("span").textContent=sec<Q.sections.length?`${T.section} ${sec+1} ${T.of} ${Q.sections.length} · ${a} / ${n} ${T.answered}`:`${a} / ${n} ${T.answered}`;
   p.querySelector("i").style.width=((sec+(sec<Q.sections.length?0:0))/Q.sections.length*100)+"%"}
 function field(q){
@@ -70,6 +72,13 @@ function draw(){
     root.innerHTML=`<ol class="qlist qonly">${qq.map(q=>`<li class="qq" data-type="${q.type}">${rp(q.label[L],"p","qlabel")}${field(q)}</li>`).join("")}</ol>${extra()}`;
     root.appendChild(status);root.querySelectorAll(".qfiles").forEach(fileList);return}
   const N=Q.sections.length;
+  if(ALL){   // the whole questionnaire open at once (the folder list): every section in order, then Send
+    const keep=root.closest("details")?null:scrollY;
+    root.innerHTML=rp(Q.intro[L],"p","lead")+`<div class="qprog"><span></span><b><i></i></b></div>`+
+      Q.sections.map(s=>`<h2>${esc(s.title[L])}</h2>${rp(s.intro[L],"p","note")}<ol class="qlist">${s.questions.map(q=>`<li class="qq" data-type="${q.type}">${rp(q.label[L],"p","qlabel")}${field(q)}</li>`).join("")}</ol>`).join("")+
+      extra()+`<h2>${esc(T.send)}</h2><p class="note">${esc(T.send_note)}</p>`+(sent.length?`<p class="qsent">${esc(T.sent)}: ${sent.map(d=>Upload.date(d)).join(", ")}</p>`:"")+
+      `<div class="qnav"><span></span><button class="btn" id="qsend">${esc(sent.length?T.send_again:T.send)}</button></div>`;
+    root.appendChild(status);root.querySelectorAll(".qfiles").forEach(fileList);prog();if(keep!=null)scrollTo(0,keep);return}
   let h=`<div class="eyebrow">${esc(Q.title[L])}</div>`;
   if(sec===0)h+=`<h1 class="qh1">${esc(Q.title[L])}</h1>${rp(Q.intro[L],"p","lead")}`;
   h+=`<div class="qprog"><span></span><b><i></i></b></div>`;
@@ -129,4 +138,14 @@ return {flush:()=>Promise.all(Object.keys(puts).map(k=>{clearTimeout(timers[k]);
 }
 window.QForm={mount};
 const el=document.getElementById("qf");if(el)mount(el);
+// The folder list (menu "Questionnaire"): every questionnaire as one line with a triangle; a press opens the whole questionnaire
+// under its title, a second press closes it. Several may be open. #<id> in the address opens that one.
+const fold=document.getElementById("qall");
+if(fold)fetch("/api/q").then(r=>r.json()).then(j=>{const L=fold.dataset.lang==="hr"?"hr":"en",ST=(window.TXT||{}).qstate||{},esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  fold.innerHTML=(j.questionnaires||[]).map(q=>`<details class="qfold ${esc(q.state)}" id="${esc(q.id)}"><summary><span class="qtri" aria-hidden="true"></span><b>${esc((q.title||{})[L]||q.id)}</b><span class="qst">${esc(ST[q.state]||q.state)}</span></summary><div class="qbody"></div></details>`).join("");
+  fold.querySelectorAll("details").forEach(d=>d.addEventListener("toggle",()=>{if(d.open&&!d.dataset.on){d.dataset.on="1";mount(d.querySelector(".qbody"),{q:d.id,lang:L,all:true})}
+    if(!d.open){if(window.Readers)Readers.stop();if(d.getBoundingClientRect().top<0)d.scrollIntoView({block:"start"})}}));
+  const top=document.querySelector("header.top");if(top)fold.style.setProperty("--toph",top.offsetHeight+"px");
+  const want=location.hash.slice(1),d=want&&document.getElementById(want);if(d&&d.matches("details")){d.open=true;d.scrollIntoView({block:"start"})}
+}).catch(()=>{});
 })();

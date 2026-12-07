@@ -480,3 +480,19 @@ body .pod.stage .st-in.st-early-upload{justify-content:center;overflow-y:auto}
 .upttl{margin:0;font:800 clamp(20px,3.4vw,26px)/1.15 Archivo,sans-serif;text-align:center}
 body .pod.stage .st-lab:has(.upslot) .st-labbody{display:flex;flex-direction:column;justify-content:center}
 .upslot .upnote{margin:0;font-size:17px;line-height:1.4;color:var(--ink)}
+
+/* the questionnaires as a folder list: a title with a triangle; a press opens the whole questionnaire under it */
+.qfolds{display:grid;gap:12px;margin-top:18px}
+.qfold{border:1px solid var(--line);border-radius:var(--r);background:var(--surf)}
+.qfold>summary{display:flex;align-items:center;gap:14px;min-height:64px;padding:12px 16px;cursor:pointer;list-style:none;font:700 clamp(17px,2.4vw,21px)/1.25 Archivo,sans-serif}
+.qfold>summary::-webkit-details-marker{display:none}
+.qfold>summary b{flex:1;min-width:0}
+.qfold .qtri{flex:none;width:0;height:0;border-left:13px solid var(--acc);border-top:9px solid transparent;border-bottom:9px solid transparent;transition:transform .15s}
+.qfold[open]>summary .qtri{transform:rotate(90deg)}
+.qfold[open]>summary{border-bottom:1px solid var(--line);position:sticky;top:var(--toph,57px);z-index:5;background:var(--surf);border-radius:var(--r) var(--r) 0 0}
+.qfold>summary:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.qfold .qst{flex:none}.qfold.new .qst{color:var(--acc)}.qfold.sent .qst{color:var(--cy)}
+.qfold .qbody{padding:16px}
+@media (max-width:480px){.qfold .qbody{padding:12px 10px}.qfold>summary{padding:10px 12px;gap:10px}}
+@media (prefers-reduced-motion:reduce){.qfold .qtri{transition:none}}
+.qfold{scroll-margin-top:calc(var(--toph,57px) + 8px)}
