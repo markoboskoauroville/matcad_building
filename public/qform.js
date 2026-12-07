@@ -3,7 +3,8 @@
 // files attach to their question, "Send" can be repeated. Types: text, long, link, date, choice, files, photos, factcheck,
 // checklist (lines with have/show + files), repeat (blocks of fields, "add another").
 // QForm.mount(el, {q, only:[question ids], lang}) draws just those questions anywhere (the guide's questionnaire step): same fields,
-// same save (PUT /api/q/<id>), no sections, no Send; it returns {flush()} which saves what is still waiting.
+// same save (PUT /api/q/<id>), no sections, no Send; it returns {flush()} which saves what is still waiting,
+// and {has()}: is any of those questions answered now.
 (()=>{
 function mount(root,o={}){
 const id=o.q||root.dataset.q, L=(o.lang||root.dataset.lang)==="hr"?"hr":"en", T=window.TXT.q, RD=window.TXT.read, FACTS=window.TXT.facts||[], ONLY=o.only||null;
@@ -120,7 +121,8 @@ root.addEventListener("click",async e=>{
     if(r&&r.ok){sent=(await r.json()).sent;draw();status.textContent=T.done}else{b.disabled=false;status.textContent=T.save_failed}}
 });
 load();
-return {flush:()=>Promise.all(Object.keys(puts).map(k=>{clearTimeout(timers[k]);return puts[k]()}))};
+return {flush:()=>Promise.all(Object.keys(puts).map(k=>{clearTimeout(timers[k]);return puts[k]()})),
+  has:()=>(ONLY||Object.keys(A)).some(k=>A[k]!=null||F.some(f=>f.qid===k||String(f.qid).startsWith(k+":")))};
 }
 window.QForm={mount};
 const el=document.getElementById("qf");if(el)mount(el);
