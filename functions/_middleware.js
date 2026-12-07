@@ -45,14 +45,14 @@ export async function onRequest(ctx) {
     if (c && c.parts) return withSec(await rangedParts(env, c, request), {});
     if (c) {
       const res = new Response(request.method === "HEAD" ? null : c.body, { headers: { "content-type": c.type, "content-length": String(c.body.byteLength) } });
-      if (/^audio\//.test(c.type)) return withSec(ranged(c.body, c.type, request.headers.get("range")));
+      if (/^(audio|video)\//.test(c.type)) return withSec(ranged(c.body, c.type, request.headers.get("range")));
       return withSec(res, NOSTORE);
     }
   }
   return withSec(await ctx.next(), NOSTORE);
 }
 
-// Audio must answer byte ranges or the browser cannot seek.
+// Audio and video must answer byte ranges or the browser cannot seek.
 function ranged(buf, type, range) {
   const h = new Headers({ "content-type": type, "accept-ranges": "bytes", "cache-control": "private, max-age=3600" });
   const size = buf.byteLength, m = /^bytes=(\d*)-(\d*)$/.exec(range || "");
