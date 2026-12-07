@@ -330,3 +330,14 @@ test("the film page: a signed-out request for the film, its subtitles or its pag
   assert.equal(r.status, 206); assert.equal(r.headers.get("content-range"), "bytes 900-1099/2500"); assert.equal(r.headers.get("content-length"), "200");
   const page = await call(env, "GET", "/film/one/", { cookie }); assert.equal(page.status, 200); assert.ok(page.text.includes("private film page"));
 });
+
+test("the articles page: refused without a session in both languages; served with one", async () => {
+  const env = await site();
+  for (const p of ["/articles/", "/hr/articles/"]) await env.DB.put("site:" + p + "index.html", "<!doctype html><p>private articles</p>", { metadata: { type: "text/html; charset=utf-8" } });
+  for (const p of ["/articles/", "/hr/articles/", "/articles/index.html"]) {
+    const r = await call(env, "GET", p);
+    assert.equal(r.status, 302, p); assert.equal(r.headers.get("location"), ORIGIN + "/login", p); assert.ok(!r.text.includes("private"), p);
+  }
+  const cookie = await login(env, USER);
+  const r = await call(env, "GET", "/articles/", { cookie }); assert.equal(r.status, 200); assert.ok(r.text.includes("private articles"));
+});

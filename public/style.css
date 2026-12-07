@@ -289,3 +289,16 @@ input:focus{border-color:var(--acc);outline:none}
 .fread{display:block;font-size:13.5px;padding-bottom:4px}
 .fcred{padding-left:18px}
 .filmlink a{font-weight:600}
+/* the Articles page (7.12.2026) */
+.afilt{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.afilt button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:transparent;color:var(--ink2);font:600 14.5px "IBM Plex Sans",sans-serif;cursor:pointer}
+.afilt button.on{background:var(--acc);border-color:var(--acc);color:#1a1205}
+.arts{display:grid;gap:14px}
+.art{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.art h3{margin:4px 0 2px}
+.atype{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+.atr{margin:0 0 6px;font-style:italic}
+.ameta{color:var(--ink2);font-size:14.5px;margin:4px 0 10px}
+.arole{font-size:15px}
+.alinks{font-size:12.5px;overflow-wrap:anywhere}
+.aread{font-size:11.5px;margin:4px 0 0}
