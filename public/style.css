@@ -207,3 +207,7 @@ input:focus{border-color:var(--acc);outline:none}
 .kkh{font-size:clamp(26px,5vw,44px)}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
 @media (max-width:720px){.kkitem{grid-template-columns:1fr}}
+.slot figcaption{position:static;display:block;background:none;padding:4px 0 0;text-transform:none;letter-spacing:0;color:var(--ink3);font-size:11px}
+.cimg{margin:-4px -4px 10px}.cimg img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block}
+.cimg figcaption{font-size:10.5px;color:var(--ink3);margin-top:3px}
+.film .attr{max-width:calc(100% - 16px)}
