@@ -40,7 +40,7 @@ let gReady=false;
 function gButton(){const box=document.getElementById("gbtn");if(!box)return;
   if(!window.google||!google.accounts||!google.accounts.id){return}
   if(!gReady){google.accounts.id.initialize({client_id:CID,callback:onCredential,ux_mode:"popup",auto_select:false,cancel_on_tap_outside:true,itp_support:true});gReady=true}
-  box.textContent="";google.accounts.id.renderButton(box,{type:"standard",theme:"filled_white",size:"large",shape:"pill",text:"signin_with",logo_alignment:"left",
+  box.textContent="";google.accounts.id.renderButton(box,{type:"standard",theme:"filled_black",size:"large",shape:"pill",text:"signin_with",logo_alignment:"left",
     width:Math.min(380,box.clientWidth||320),locale:L})}
 window.addEventListener("load",()=>{gButton();if(!gReady)setTimeout(()=>{gButton();if(!gReady)say("gfail")},2500)});
 document.querySelectorAll(".lsw a").forEach(a=>a.addEventListener("click",()=>setTimeout(gButton,0)));
