@@ -335,3 +335,89 @@ input:focus{border-color:var(--acc);outline:none}
 .aissue{margin:14px 0 6px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surf2)}
 .aissue h4{margin:0 0 4px;font-size:15px}.aissue h5{margin:12px 0 6px;font-size:13px;color:var(--ink2);text-transform:uppercase;letter-spacing:.08em}
 .aissue-go{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}.aissue-also{margin:0;padding-left:18px}.aissue-also li{margin:0 0 8px;line-height:1.4}
+/* ---- every screen size (7.12.2026): one Menu button below 1280px, finger-size targets on touch screens, no label under 12px ----
+   Checked at 360x640, 412x915, 915x412, 820x1180, 1366x768 and 1920x1080. The Menu button is added by app.js (.top.hasmenu);
+   without it the links wrap as before. */
+.navbtn{display:none;flex:none;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:22px;background:var(--surf2);color:var(--ink);font:600 14px "IBM Plex Sans",sans-serif;cursor:pointer}
+.navbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.navbtn:hover,.navbtn[aria-expanded="true"]{border-color:var(--acc);color:var(--acc)}
+.topnav a[hidden]{display:none!important}
+.topnav a[aria-current="page"],.top.hasmenu .topnav a[aria-current="page"]{color:var(--acc)}
+.brand span{white-space:nowrap}
+@media (max-width:1279px){
+  .top.hasmenu .topin{justify-content:flex-start;gap:10px;flex-wrap:nowrap}
+  .top.hasmenu .brand{display:flex;margin-right:auto;min-width:0}
+  .top.hasmenu .navbtn{display:inline-flex}
+  .top.hasmenu .topnav{display:none}
+  .top.hasmenu.open .topnav{display:flex;flex-direction:column;flex-wrap:nowrap;gap:0;position:absolute;left:0;right:0;top:100%;z-index:30;
+    padding:6px max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left));background:var(--surf);border-bottom:1px solid var(--line);
+    box-shadow:0 18px 36px rgba(0,0,0,.55);max-height:calc(100dvh - 57px);overflow-y:auto;overscroll-behavior:contain}
+  .top.hasmenu .topnav a{display:flex;align-items:center;min-height:50px;padding:0 6px;border-bottom:1px solid var(--line);color:var(--ink);
+    font:500 17px "IBM Plex Sans",sans-serif;letter-spacing:0;text-transform:none;white-space:normal}
+  .top.hasmenu .topnav .lsw{align-self:flex-start;margin:14px 0 0;border-radius:23px}
+  .top.hasmenu .topnav .lsw a{min-height:46px;min-width:64px;justify-content:center;border-bottom:0;padding:0 14px!important;font:600 14px "IBM Plex Mono",monospace;color:var(--ink3)}
+}
+@media (max-width:480px){.top.hasmenu .brand span{display:none}.top.hasmenu .navbtn span{display:none}.top.hasmenu .navbtn{width:44px;padding:0;justify-content:center}}
+/* touch screens and narrow windows: everything that is pressed is at least 44px high */
+@media (pointer:coarse),(max-width:820px){
+  .totour{min-height:44px;border-radius:22px;font-size:14px}
+  .lsw a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:46px}
+  .lsw{border-radius:22px}
+  .chips button{min-height:44px;padding:0 16px;border-radius:22px;font-size:14.5px}
+  .btn,.btn.sm{min-height:46px}
+  .fbtn{min-height:44px}
+  .adm .topnav a,.top:not(.hasmenu) .topnav a{min-height:44px;display:inline-flex;align-items:center}
+  body .pod.stage .pod-ch summary,body .pod.stage .st-det{min-height:44px;border-radius:22px}
+  body .pod.stage .st-ic{width:44px;height:44px}
+  body .pod.stage .st-lang a{min-height:42px;min-width:44px}
+  body .pod.stage .st-again{min-height:44px}
+  body .pod.stage .pod-ch li button{min-height:44px}
+}
+@media (max-width:400px){   /* a small phone: the five things of the tour's top bar all fit, none cut */
+  body .pod.stage .st-top{gap:4px;padding:8px}
+  body .pod.stage .st-ic{width:36px;height:44px;border-radius:18px}
+  body .pod.stage .pod-ch:not([open]) summary,body .pod.stage .st-det{font:500 12.5px "IBM Plex Sans",sans-serif;letter-spacing:0;text-transform:none;padding:0 8px}
+  body .pod.stage .pod-ch:not([open]) summary{line-height:42px}
+  body .pod.stage .st-lang a{min-width:38px;padding:0 6px!important}
+}
+/* no label under 12px, on any screen */
+.eyebrow{font-size:12px;letter-spacing:.18em}
+body .slot figcaption,body .film .attr,body .kkitem figcaption,body .kkteaser figcaption,body .cimg figcaption,body .tile .th,body .coming,body .atype,body .aread,
+body .cwipe-tag,body .pod-ch summary,body .pod-ch button .mono,body .tx .who,body .pod-secn,body .pod-tip,body .pod.stage .st-quiet,body .st-awaylist .st-k,
+body .st-awaylist button .mono,body .pod.stage .st-later button .mono,body .cx-fig figcaption,body .cx-val,body .cx-life figcaption .mono{font-size:12px}
+body .cw-who{font-size:11px}
+body .cwipe .cwipe-tag,body .pod.stage .pod-ch summary,body .files th{font-size:12px}
+@media (pointer:coarse),(max-width:820px){.btn.sm{min-width:44px}.cx-in .btn,.cx-nav .btn,body .btn{min-height:46px}}
+@media (min-width:600px) and (max-width:1279px){.top.hasmenu.open .topnav{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}.top.hasmenu .topnav .lsw{justify-self:start}}
+/* the top bar on a wide screen: one line, nothing wrapped or overlapping (the bar may be wider than the text column) */
+.top .wrap{max-width:1320px}
+.topin{gap:14px}
+.brand{flex:none}
+.topnav{align-items:center;flex-wrap:nowrap}
+.topnav a{white-space:nowrap}
+.topnav .lsw{flex:none}
+/* ---- the read button (Marko, 7.12.2026): a circle with a triangle, no word, at the top of its paragraph and INSIDE the text column.
+   It never takes a column of its own: the text flows beside it for two lines and then uses the full width, left margin included. */
+body .rp{display:flow-root;gap:0}
+body .rp .rt{flex:none;min-width:0}
+body .rd{float:left;position:relative;width:36px;height:36px;min-width:0;min-height:0;margin:-4px 10px 0 0;padding:0;border-radius:50%;
+  font-size:0;letter-spacing:0;line-height:0;color:var(--ink2)}
+body .rd::before{content:"";position:absolute;left:50%;top:50%;margin:-7px 0 0 -4px;border-left:11px solid currentColor;border-top:7px solid transparent;border-bottom:7px solid transparent}
+body .rd::after{content:"";position:absolute;inset:-4px}   /* the finger still gets 44px */
+body .rp.reading .rd::before{margin:-6px 0 0 -6px;width:12px;height:12px;border:0;border-radius:2px;background:currentColor}   /* reading: a square, press to stop */
+body .rp.lead .rd,body .qq .qlabel .rd{margin-top:-2px}
+/* ---- the host is a still picture (Marko, 7.12.2026: "Don't wiggle it"): one frame per paragraph, changed by a plain cut ---- */
+body .pod.stage.on .cw-char,body .pod.stage.on .cw-badge,body .cw.flip .cw-cell{animation:none}
+/* ---- a question or a calculation inside the tour is never shown in a small window (Marko, 7.12.2026): while it is open it has
+   the whole screen under the top bar, the host and the transport step aside, the form is as long as its text and answers need
+   and scrolls as one page with its title above and Skip / Done after its last answer; nothing of the interface lies over it. ---- */
+body .pod.stage:has(.st-lab .qslot),body .pod.stage:has(.st-lab .cx-slot){grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top" "slot"}
+body .pod.stage:has(.st-lab .qslot) .cw,body .pod.stage:has(.st-lab .cx-slot) .cw,
+body .pod.stage:has(.st-lab .qslot) .pod-art,body .pod.stage:has(.st-lab .cx-slot) .pod-art{display:none}
+body .pod.stage:has(.st-lab .qslot) .st-slot,body .pod.stage:has(.st-lab .cx-slot) .st-slot{margin:0;border:0;border-radius:0;background:var(--bg)}
+body .pod.stage .st-lab:has(.qslot),body .pod.stage .st-lab:has(.cx-slot){display:block;overflow-y:auto;overscroll-behavior:contain;scroll-padding:16px}
+body .pod.stage .st-lab:has(.qslot) .st-labbody,body .pod.stage .st-lab:has(.cx-slot) .st-labbody{overflow:visible;padding:16px max(16px,calc(50% - 400px)) 8px}
+body .pod.stage .st-lab:has(.qslot)::before,body .pod.stage .st-lab:has(.cx-slot)::before{content:attr(aria-label);display:block;padding:16px max(16px,calc(50% - 400px)) 0;
+  font:800 clamp(20px,3.4vw,28px)/1.15 Archivo,sans-serif;font-stretch:108%;color:var(--ink)}
+body .pod.stage .st-lab:has(.qslot) .st-pair,body .pod.stage .st-lab:has(.cx-slot) .st-pair{border-top:0;background:none;padding:8px max(16px,calc(50% - 400px)) max(28px,env(safe-area-inset-bottom))}
+.qslot .qlist{margin-top:8px}

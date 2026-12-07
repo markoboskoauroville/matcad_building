@@ -9,6 +9,21 @@ fetch("/api/me").then(r=>r.json()).then(m=>{if(m.role==="admin"){const a=$("#adm
 {const out=document.querySelector('.topnav a[href="/api/logout"]');   // "Account": own password and sessions
  if(out&&!document.querySelector('.topnav a[href="/account"]')){const a=document.createElement("a");a.href="/account";
   a.textContent=document.documentElement.lang==="hr"?"Račun":"Account";out.before(a)}}
+// the Menu button of the top bar (below 1280px the links sit behind it; style.css ".top.hasmenu"): one press opens the list,
+// a press outside, Escape or a chosen link closes it; the page's own entry is marked
+{const top=document.querySelector("header.top"),nav=top&&top.querySelector(".topnav");
+ if(nav&&nav.children.length>3){const hr=document.documentElement.lang==="hr",b=document.createElement("button");
+  b.type="button";b.className="navbtn";b.setAttribute("aria-expanded","false");b.setAttribute("aria-label",hr?"Izbornik":"Menu");
+  if(!nav.id)nav.id="topnav";b.setAttribute("aria-controls",nav.id);
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>'+(hr?"Izbornik":"Menu")+"</span>";
+  nav.before(b);top.classList.add("hasmenu");
+  const set=o=>{top.classList.toggle("open",o);b.setAttribute("aria-expanded",String(o))};
+  b.addEventListener("click",()=>set(!top.classList.contains("open")));
+  document.addEventListener("click",e=>{if(!top.contains(e.target))set(false)});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&top.classList.contains("open")){set(false);b.focus()}});
+  nav.addEventListener("click",e=>{if(e.target.closest("a"))set(false)});
+  const here=location.pathname.replace(/\/$/,"")||"/";
+  for(const a of nav.querySelectorAll(":scope > a")){const h=(a.getAttribute("href")||"").replace(/\/$/,"")||"/";if(h===here)a.setAttribute("aria-current","page")}}}
 // the language switch: every .lsw link, also ones drawn later (the guide's own EN/HR); the choice is kept on the account
 document.addEventListener("click",async e=>{const a=e.target.closest(".lsw a[data-lang]");if(!a)return;e.preventDefault();
   await fetch("/api/lang",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({lang:a.dataset.lang})}).catch(()=>{});

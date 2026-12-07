@@ -93,3 +93,12 @@
 .cx-life figure{margin:0}.cx-life img{border-radius:var(--r)}
 .cx-life figcaption{font-size:14px;color:var(--ink2);margin-top:6px}.cx-life figcaption .mono{display:block;font-size:11.5px;color:var(--ink3)}
 @media print{.cx-life,.cx-lifeh{display:none}}
+/* every screen size (7.12.2026): the example chips wrap instead of pushing the page wider; finger-size buttons on touch screens */
+.cx-ex .chip{white-space:normal;text-align:left;display:inline-flex;align-items:center}
+@media (pointer:coarse),(max-width:820px){
+  .cx-ex .chip{min-height:44px;border-radius:22px;padding:6px 16px;font-size:14.5px}
+  .cx-list button{min-height:44px;border-radius:22px;padding:6px 16px;font-size:13.5px;text-align:left}
+  .cx-steps{gap:6px}.cx-steps button{min-height:44px;padding:6px 10px;font-size:13.5px}
+  .cx-in input,.cx-in select{min-height:46px}
+  .cx-nav .btn{min-height:46px;min-width:96px}
+}

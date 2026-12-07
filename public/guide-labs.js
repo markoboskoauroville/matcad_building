@@ -6,6 +6,8 @@
 (()=>{
 const PL=window.PodLabs;if(!PL)return;
 const hr=document.documentElement.lang==="hr";
+// a form in the slot owns its scrolling: a flick inside it only scrolls the form, it never leaves the stage for the page
+const own=b=>{const el=b.closest(".st-lab")||b;if(el.dataset.own)return;el.dataset.own="1";["wheel","touchstart","touchmove"].forEach(t=>el.addEventListener(t,e=>e.stopPropagation(),{passive:true}))};
 PL.add("film",{kind:"film",title:hr?"Film":"Film",mount(el,arg,ctx){
   const v=document.createElement("video");v.controls=true;v.playsInline=true;v.preload="auto";
   if(arg.poster)v.poster=arg.poster;if(arg.label)v.setAttribute("aria-label",arg.label);v.src=arg.src;
@@ -17,6 +19,7 @@ PL.add("film",{kind:"film",title:hr?"Film":"Film",mount(el,arg,ctx){
 }});
 PL.add("q",{kind:"q",title:hr?"Pitanje":"Question",mount(el,arg,ctx){
   if(!window.QForm)return;
+  own(el);
   const box=document.createElement("div");box.className="qslot";el.appendChild(box);
   const f=QForm.mount(box,{q:arg.q,only:arg.ids,lang:hr?"hr":"en"});
   ctx.flush=f.flush;ctx.onclose=()=>{f.flush().catch(()=>{})};   // what was typed is saved, whichever button closes it
@@ -26,6 +29,7 @@ PL.add("calc",{kind:"calc",title:hr?"Proračun":"Calculation",
   offer(el,arg){el.innerHTML=`<div class="st-offer">${arg.img?`<img src="${arg.img}" alt="" decoding="async">`:""}<p class="st-k"></p></div>`;el.querySelector(".st-k").textContent=arg.title||""},
   mount(el,arg){
     if(!window.CalcView)return;
+    own(el);
     if(!calcData){const d=document.getElementById("calcdata");if(!d)return;calcData=JSON.parse(d.textContent)}
     const box=document.createElement("div");box.className="cx-slot";el.appendChild(box);
     CalcView(box,calcData).mount(arg.calc);

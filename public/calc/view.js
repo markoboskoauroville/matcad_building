@@ -28,10 +28,11 @@
     const input = (p) => p.type === "select"
       ? `<select data-p="${p.id}">${p.options.map((o) => `<option value="${esc(o)}" ${String(val[p.id]) === String(o) ? "selected" : ""}>${esc((P(p).options || {})[o] || o)}</option>`).join("")}</select>`
       : `<input type="number" inputmode="decimal" step="${p.step}" data-p="${p.id}" value="${val[p.id]}">`;
+    root.onsubmit = (e) => e.preventDefault();   // Enter in a field never reloads the page (an inline handler is refused by the site's CSP)
     root.innerHTML = `
       <div class="cx-ex">${ex.map((x, i) => `<button type="button" class="chip" data-ex="${i}" ${i === 0 ? 'aria-pressed="true"' : ""}>${esc(x.name)}</button>`).join("")}</div>
       <div class="cx-grid">
-        <form class="cx-in" autocomplete="off" onsubmit="return false">
+        <form class="cx-in" autocomplete="off">
           <ol class="cx-steps">${groups.map((g, i) => `<li><button type="button" data-step="${i}">${i + 1}. ${esc(T.groups[g] || g)}</button></li>`).join("")}</ol>
           ${groups.map((g, i) => `<fieldset data-g="${i}"><legend>${i + 1}. ${esc(T.groups[g] || g)}</legend>${calc.params.filter((p) => p.group === g).map((p) => `
             <label class="cx-f"><span class="cx-l">${esc(P(p).label || p.id)} <i>${sub(p.sym)}</i></span>
