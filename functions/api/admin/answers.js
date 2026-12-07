@@ -1,6 +1,19 @@
-import { json, audit } from "../../_lib.js";
+import { json, audit, getUsers, contentJson } from "../../_lib.js";
+import { getFiles, pub } from "../files/_files.js";
+// GET ?q=<questionnaire>&email=<user>: the report of one person's answers: the questionnaire itself (sections, questions),
+//   every answer with its time, the files of each question and the additional documents.
 // GET: who answered which questionnaire, how many answers, last change, last "send".
-export async function onRequestGet({ env }) {
+export async function onRequestGet({ request, env }) {
+  const u = new URL(request.url), q = u.searchParams.get("q"), email = (u.searchParams.get("email") || "").toLowerCase();
+  if (q || email) {
+    if (!/^[a-z0-9-]{1,40}$/.test(q || "") || !email) return json({ error: "q and email" }, 400);
+    const [def, rec, files, users, facts] = await Promise.all([contentJson(env, `/questionnaires/${q}.json`), env.DB.get(`ans:${q}:${email}`, "json"), getFiles(env), getUsers(env),
+      contentJson(env, "/questionnaires/facts.json").catch(() => null)]);
+    if (!def) return json({ error: "not found" }, 404);
+    return json({ def, facts: facts || null, name: users[email] ? users[email].name : email, email,
+      answers: rec ? rec.answers : {}, updated: rec ? rec.updated || null : null, sent: rec ? rec.sent : [], lang: rec ? rec.lang || null : null,
+      files: Object.values(files).filter((f) => f.state === "done" && f.owner === email && f.q === q).map(pub) });
+  }
   const idx = (await env.DB.get("ansidx", "json")) || {};
   return json({ answers: Object.values(idx).sort((a, b) => String(b.updated).localeCompare(String(a.updated))) });
 }

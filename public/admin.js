@@ -132,10 +132,10 @@ ubody.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!op
 function tables(){
   const qn=Object.fromEntries(O.questionnaires.map(q=>[q.id,q])),nm=Object.fromEntries(U.map(u=>[u.email,u.name||u.email]));
   $("#answers tbody").innerHTML=O.answers.sort((a,b)=>String(b.updated).localeCompare(String(a.updated))).map(a=>{const q=qn[a.q]||{};
-    return `<tr><td>${esc(nm[a.email]||a.email)}<br><span class="note">${esc(a.email)}</span></td><td>${esc((q.title||{}).en||a.q)}</td>
-    <td class="n">${a.answered}${q.questions?` / ${q.questions}`:""}</td><td class="n">${esc(when(a.updated))}</td><td class="n">${a.sent?esc(when(a.sent)):"not yet"}</td></tr>`}).join("")
-    ||'<tr><td colspan="5" class="note">No answers yet.</td></tr>';
-  $("#allfiles tbody").innerHTML=O.files.map(f=>`<tr data-id="${esc(f.id)}"><td><a href="/api/files/${esc(f.id)}">${esc(f.name)}</a>${f.q?`<br><span class="note">${esc(f.q)} · ${esc(f.qid)}</span>`:""}</td>
+    return `<tr data-q="${esc(a.q)}" data-e="${esc(a.email)}" tabindex="0" title="Open the answers"><td>${esc(nm[a.email]||a.email)}<br><span class="note">${esc(a.email)}</span></td><td>${esc((q.title||{}).en||a.q)}</td>
+    <td class="n">${a.answered}${q.questions?` / ${q.questions}`:""}</td><td class="n">${esc(when(a.updated))}</td><td class="n">${a.sent?esc(when(a.sent)):"not yet"}</td><td><button type="button" class="btn ghost">Open</button></td></tr>`}).join("")
+    ||'<tr><td colspan="6" class="note">No answers yet.</td></tr>';
+  $("#allfiles tbody").innerHTML=O.files.map(f=>`<tr data-id="${esc(f.id)}"><td><a href="/api/files/${esc(f.id)}">${esc(f.name)}</a>${f.q?`<br><span class="note">${esc(((qn[f.q]||{}).title||{}).en||f.q)} · ${f.qid==="_extra"?"additional documents":"question "+esc(f.qid)}</span>`:""}</td>
     <td class="n">${size(f.size)}</td><td class="n">${esc(when(f.created))}</td><td>${esc(nm[f.owner]||f.owner)}</td>
     <td><button data-ren type="button">Rename</button><button data-del type="button">Delete</button></td></tr>`).join("")||'<tr><td colspan="5" class="note">No files yet.</td></tr>';
   $("#audit").innerHTML=O.audit.map(a=>`<li><span class="note">${esc(when(a.t))} · ${esc(a.who)}</span><br>${esc(a.what)}</li>`).join("")||'<li class="note">Nothing yet.</li>'}
@@ -144,6 +144,40 @@ $("#allfiles").addEventListener("click",async e=>{const b=e.target.closest("butt
       await api("/api/files/"+id,{name:n},"PATCH");say(msg,"Renamed.",true)}
     else{if(!confirm(`Delete "${name}"? This cannot be undone.`))return;await api("/api/files/"+id,undefined,"DELETE");say(msg,"Deleted "+name+".",true)}
     load()}catch(err){say(msg,err.message)}});
+
+// ---- the report: one person's answers to one questionnaire, in the questionnaire's own order, with every uploaded file ----
+const rd=document.createElement("dialog");rd.id="rd";rd.className="panel";
+rd.innerHTML=`<form method="dialog" class="phead"><h2 id="rdh">Answers</h2><button class="x" aria-label="Close">✕</button></form><div class="rep" id="rbody"></div>`;
+document.body.appendChild(rd);
+const fl=fs=>fs.length?`<ul>${fs.map(f=>`<li><a href="/api/files/${esc(f.id)}">${esc(f.name)}</a> <span class="note">${size(f.size)} · ${esc(when(f.created))}</span></li>`).join("")}</ul>`:"";
+function val(q,v,R){
+  const of=k=>R.files.filter(f=>f.qid===k), txt=x=>esc(typeof x==="object"?JSON.stringify(x):x);
+  let h="";
+  if(v!=null){
+    if(q.type==="choice"){const o=(q.options||[]).find(o=>o.v===v);h=esc(o?o.en:v)}
+    else if(q.type==="factcheck")h=`<ul>${Object.entries(v).map(([i,x])=>`<li>Fact ${+i+1}${R.facts&&R.facts[i]?": "+esc(R.facts[i]):""} — <b>${esc(x.v||"no mark")}</b>${x.note?": "+esc(x.note):""}</li>`).join("")}</ul>`;
+    else if(q.type==="checklist")h=`<ul>${(q.items||[]).filter(it=>v[it.id]).map(it=>`<li>${esc(it.en)} — has it: <b>${esc(v[it.id].have||"–")}</b>, may show: <b>${esc(v[it.id].show||"–")}</b>${fl(of(q.id+":"+it.id))}</li>`).join("")}</ul>`;
+    else if(q.type==="repeat")h=(Array.isArray(v)?v:[]).map(en=>`<p><b>Project ${en._n+1}</b></p><ul>${(q.fields||[]).filter(f=>en[f.id]).map(f=>`<li>${esc(f.label.en)}: ${esc(en[f.id])}</li>`).join("")}</ul>${fl(of(q.id+":"+en._n))}`).join("");
+    else if(q.type==="files"||q.type==="photos")h=Object.keys(v).length?`<ul>${Object.entries(v).map(([id,n])=>{const f=R.files.find(f=>f.id===id);return `<li>${esc(f?f.name:id)}: ${esc(n)}</li>`}).join("")}</ul>`:"";
+    else h=txt(v)}
+  if(q.type==="files"||q.type==="photos")h+=fl(of(q.id));
+  if(q.type==="checklist"&&v==null)h+=(q.items||[]).map(it=>fl(of(q.id+":"+it.id))).join("");
+  if(q.type==="repeat"&&v==null)h+=fl(R.files.filter(f=>String(f.qid).startsWith(q.id+":")));
+  return h}
+async function report(q,email){
+  $("#rbody").innerHTML='<p class="note">Loading…</p>';if(!rd.open)rd.showModal();
+  let R;try{R=await api(`/api/admin/answers?q=${encodeURIComponent(q)}&email=${encodeURIComponent(email)}`,undefined,"GET")}catch(err){$("#rbody").innerHTML=`<p class="msg">${esc(err.message)}</p>`;return}
+  $("#rdh").textContent=(R.def.title||{}).en||q;
+  const all=R.def.sections.flatMap(s=>s.questions),n=all.filter(x=>R.answers[x.id]!=null).length,ex=R.files.filter(f=>f.qid==="_extra");
+  $("#rbody").innerHTML=`<p><b>${esc(R.name)}</b> <span class="note">${esc(R.email)}</span></p>
+   <p class="repmeta">${n} of ${all.length} questions answered · ${R.files.length} file${R.files.length===1?"":"s"} · last change ${esc(when(R.updated))} · ${R.sent&&R.sent.length?"sent "+R.sent.map(when).map(esc).join(", "):"not sent yet"}${R.lang?" · answered in "+esc(R.lang.toUpperCase()):""}</p>
+   <p><button type="button" class="btn ghost repprint">Print or save as PDF</button></p>`+
+   R.def.sections.map(s=>`<h3>${esc(s.title.en)}</h3><dl>${s.questions.map(x=>{const a=R.answers[x.id],h=val(x,a?a.v:null,R);
+     return `<dt>${esc(x.label.en)}</dt><dd class="${h?"":"none"}">${h||"no answer"}${a&&a.at?`<br><span class="note">${esc(when(a.at))}</span>`:""}</dd>`}).join("")}</dl>`).join("")+
+   `<h3>Additional documents</h3>${ex.length?fl(ex):'<p class="note">None uploaded.</p>'}`}
+rd.addEventListener("click",e=>{if(e.target.closest(".repprint")){document.body.classList.add("printing");print();document.body.classList.remove("printing")}});
+$("#answers").addEventListener("click",e=>{const tr=e.target.closest("tr[data-q]");if(tr)report(tr.dataset.q,tr.dataset.e)});
+$("#answers").addEventListener("keydown",e=>{const tr=e.target.closest("tr[data-q]");if(tr&&e.key==="Enter"&&e.target===tr)report(tr.dataset.q,tr.dataset.e)});
 
 async function load(){
   const [u,o]=await Promise.all([fetch("/api/admin/users").then(r=>r.json()),fetch("/api/admin/overview").then(r=>r.json())]);

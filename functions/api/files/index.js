@@ -1,7 +1,8 @@
 import { json } from "../../_lib.js";
 import { CHUNK, MAX_FILE, QUOTA, fileConfig, extOf, getFiles, putFiles, canSee, pub, deleteFile, questionnaire, questionIds } from "./_files.js";
 // GET [?q=<questionnaire>]: the files this user may see (an admin sees all).
-// POST {name, size[, q, qid]}: start an upload, answer {id, chunk, chunks}. With q/qid the file belongs to that question.
+// POST {name, size[, q, qid]}: start an upload, answer {id, chunk, chunks}. With q/qid the file belongs to that question
+// (qid "_extra" = the questionnaire's additional documents).
 export async function onRequestGet({ request, env, data }) {
   const q = new URL(request.url).searchParams.get("q");
   const files = await getFiles(env);
@@ -21,8 +22,9 @@ export async function onRequestPost({ request, env, data }) {
     const ok = x && (["files", "photos"].includes(x.type) && sub === undefined
       || x.type === "checklist" && (x.items || []).some((i) => i.id === sub)
       || x.type === "repeat" && /^\d{1,3}$/.test(sub || ""));
-    if (!ok) return json({ error: "No such question.", code: "question" }, 400);
-    q = def.id; qid = sub === undefined ? x.id : `${x.id}:${sub}`;
+    const extra = def && base === "_extra" && sub === undefined;   // "Additional documents" at the end of every questionnaire
+    if (!ok && !extra) return json({ error: "No such question.", code: "question" }, 400);
+    q = def.id; qid = extra ? "_extra" : sub === undefined ? x.id : `${x.id}:${sub}`;
   }
   const cfg = await fileConfig(env);
   if (!name || !cfg.ext[ext] || (!q && !cfg.main.includes(ext))) return json({ error: "This kind of file cannot be uploaded here.", code: "type" }, 415);

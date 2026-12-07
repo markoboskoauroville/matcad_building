@@ -7,25 +7,70 @@
 const PL=window.PodLabs;if(!PL)return;
 const hr=document.documentElement.lang==="hr";
 // a form in the slot owns its scrolling: a flick inside it only scrolls the form, it never leaves the stage for the page
+const BOX=document.querySelector(".pod[data-stage][data-episode]");
+const EP=BOX?fetch(BOX.dataset.episode).then(r=>r.json()).catch(()=>null):Promise.resolve(null);
+const audio=()=>BOX&&BOX.querySelector("audio");
 const own=b=>{const el=b.closest(".st-lab")||b;if(el.dataset.own)return;el.dataset.own="1";["wheel","touchstart","touchmove"].forEach(t=>el.addEventListener(t,e=>e.stopPropagation(),{passive:true}))};
+// A film in the tour has ONE set of controls, under the picture, where the tour's own were (they are hidden while it plays):
+// previous step, 10 s back, play / pause, 10 s on, skip the film; the bar seeks; subtitles and full screen on the right.
+// Nothing is drawn over the picture. Keys: Space, Left / Right (10 s).
+const FI={play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg>',
+  prev:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h2.2v12H6zM19 6v12l-9-6z"/></svg>',
+  next:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.8 6H18v12h-2.2zM5 6v12l9-6z"/></svg>',
+  back:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/><text x="12" y="16.2" text-anchor="middle" font-size="6.6" font-family="IBM Plex Mono,monospace" font-weight="600">10</text></svg>',
+  fwd:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2l5 4-5 4V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z"/><text x="12" y="16.2" text-anchor="middle" font-size="6.6" font-family="IBM Plex Mono,monospace" font-weight="600">10</text></svg>',
+  full:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>'};
+const FT=hr?{prev:"Preskoči film, korak natrag",back:"10 sekundi natrag",play:"Pokreni film",pause:"Zaustavi film",fwd:"10 sekundi naprijed",next:"Preskoči film",pos:"Mjesto u filmu",subs:"Titlovi",full:"Cijeli zaslon",of:"od"}
+  :{prev:"Skip the film, one step back",back:"Back 10 seconds",play:"Play the film",pause:"Pause the film",fwd:"Forward 10 seconds",next:"Skip the film",pos:"Position in the film",subs:"Subtitles",full:"Full screen",of:"of"};
+const mmss=t=>{t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")};
 PL.add("film",{kind:"film",title:hr?"Film":"Film",mount(el,arg,ctx){
-  const v=document.createElement("video");v.controls=true;v.playsInline=true;v.preload="auto";
+  const v=document.createElement("video");v.playsInline=true;v.preload="auto";
   if(arg.poster)v.poster=arg.poster;if(arg.label)v.setAttribute("aria-label",arg.label);v.src=arg.src;
   if(arg.subs){const t=document.createElement("track");t.kind="subtitles";t.srclang=hr?"hr":"en";t.label=hr?"HR":"EN";t.src=arg.subs;t.default=true;v.appendChild(t)}
   el.appendChild(v);if(arg.cap){const c=document.createElement("p");c.className="st-cap";c.textContent=arg.cap;el.appendChild(c)}
+  const B=(c,l,ic)=>`<button type="button" class="pb ${c}" aria-label="${l}" title="${l}">${ic}</button>`;
+  const bar=document.createElement("div");bar.className="fx-bar";
+  bar.innerHTML=`<input class="fx-seek" type="range" min="0" max="1000" step="1" value="0" aria-label="${FT.pos}">
+   <div class="fx-row"><span class="fx-time mono">0:00 / 0:00</span>
+   <div class="fx-tp">${B("fx-prev",FT.prev,FI.prev)}${B("fx-back",FT.back,FI.back)}${B("fx-pp pod-pp",FT.pause,FI.pause)}${B("fx-fwd",FT.fwd,FI.fwd)}${B("fx-next",FT.next,FI.next)}</div>
+   <div class="fx-rt">${arg.subs?`<button type="button" class="pb fx-cc" aria-pressed="true" aria-label="${FT.subs}" title="${FT.subs}">CC</button>`:""}${document.fullscreenEnabled?B("fx-full",FT.full,FI.full):""}</div></div>`;
+  el.appendChild(bar);
+  const $=c=>bar.querySelector(c),seek=$(".fx-seek"),time=$(".fx-time"),pp=$(".fx-pp");let drag=false;
+  const paint=()=>{const d=v.duration||0,t=v.currentTime||0;if(!drag)seek.value=d?Math.round(t/d*1000):0;seek.style.setProperty("--p",(d?t/d*100:0)+"%");
+    time.textContent=mmss(t)+" / "+mmss(d);seek.setAttribute("aria-valuetext",mmss(t)+" "+FT.of+" "+mmss(d))};
+  const ppPaint=()=>{const p=v.paused;pp.innerHTML=p?FI.play:FI.pause;pp.setAttribute("aria-label",p?FT.play:FT.pause);pp.title=p?FT.play:FT.pause};
+  const toggle=()=>{if(v.paused){const p=v.play();if(p&&p.catch)p.catch(()=>{})}else v.pause()};
+  const jump=d=>{v.currentTime=Math.max(0,Math.min((v.duration||1e9)-0.2,v.currentTime+d));paint()};
+  ["timeupdate","durationchange","loadedmetadata","seeked"].forEach(t=>v.addEventListener(t,paint));
+  ["play","pause"].forEach(t=>v.addEventListener(t,ppPaint));
+  seek.addEventListener("input",()=>{drag=true;if(v.duration)v.currentTime=seek.value/1000*v.duration;paint()});seek.addEventListener("change",()=>{drag=false});
+  pp.onclick=toggle;v.addEventListener("click",toggle);$(".fx-back").onclick=()=>jump(-10);$(".fx-fwd").onclick=()=>jump(10);
+  const leaveFilm=()=>{if(v.duration&&v.currentTime>v.duration*0.9)ctx.done();else ctx.skip()};
+  $(".fx-next").onclick=leaveFilm;
+  $(".fx-prev").onclick=async()=>{const a=audio(),ep=await EP,L=ep&&ep.lines||[],i=a?PodCore.lineAt(L,a.currentTime-0.2):0;
+    ctx.skip();if(a&&i>0){a.currentTime=L[i-1].start+0.01;const p=a.play();if(p&&p.catch)p.catch(()=>{})}};
+  const cc=$(".fx-cc");if(cc)cc.onclick=()=>{const tt=v.textTracks[0];if(!tt)return;const on=tt.mode!=="showing";tt.mode=on?"showing":"hidden";cc.setAttribute("aria-pressed",String(on))};
+  const fs=$(".fx-full");if(fs)fs.onclick=()=>{const lab=el.closest(".st-lab")||el;document.fullscreenElement?document.exitFullscreen().catch(()=>{}):lab.requestFullscreen().catch(()=>{})};
+  const keys=e=>{if(e.target.closest("input,textarea,select,button")&&e.key===" ")return;
+    if(e.key===" "||e.key==="k"){e.preventDefault();e.stopPropagation();toggle()}
+    else if(e.key==="ArrowLeft"){e.preventDefault();e.stopPropagation();jump(-10)}
+    else if(e.key==="ArrowRight"){e.preventDefault();e.stopPropagation();jump(10)}};
+  document.addEventListener("keydown",keys,true);
   v.addEventListener("ended",()=>ctx.done(),{once:true});
-  ctx.onclose=()=>{v.pause();v.removeAttribute("src");v.load()};
+  ctx.onclose=()=>{document.removeEventListener("keydown",keys,true);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});v.pause();v.removeAttribute("src");v.load()};
+  paint();ppPaint();
   const p=v.play();if(p&&p.catch)p.catch(()=>{});   // the guide was started by a tap, so the film may play with sound
 }});
 // The host never says "your answer is saved" to someone who did not answer. A line may mark words said only after an answer
 // (ifAnswered:[from,to] seconds, tools/build.py); when the question before it has no answer the voice jumps over them and the
 // text leaves them out. Known from the account's saved answers at the start, and from the form itself each time it closes.
 const Answered=(()=>{
-  const box=document.querySelector(".pod[data-stage][data-episode]"),cuts=[],state={};
+  const box=BOX,cuts=[],state={};
   const key=(q,ids)=>q+"|"+(ids||[]).join(",");
   const off=t=>cuts.find(c=>!state[c.k]&&t>=c.a-0.03&&t<c.b-0.03);
   const paint=()=>{if(!box)return;box.querySelectorAll(".cw-text .w[data-a]").forEach(w=>{const a=+w.dataset.a,h=cuts.some(c=>!state[c.k]&&a>=c.a-0.03&&a<c.b-0.03);if(w.hidden!==h)w.hidden=h})};
-  if(box)fetch(box.dataset.episode).then(r=>r.json()).then(ep=>{
+  if(box)EP.then(ep=>{if(!ep)return;
     let last=null;const need={};
     (ep.lines||[]).forEach(l=>{if(l.ifAnswered&&last){const k=key(last.q,last.ids);cuts.push({k,a:l.ifAnswered[0],b:l.ifAnswered[1]});need[k]=last}
       if(l.wait&&l.wait.lab==="q")last=l.wait});
@@ -57,10 +102,25 @@ PL.add("calc",{kind:"calc",title:hr?"Proračun":"Calculation",
     CalcView(box,calcData).mount(arg.calc);
   }});
 })();
-// wipe: {lab:"wipe", html, title, note, cap}   a before/after picture in the site's one compare module (wipe.js), used by hand in the slot
+// wipe: {lab:"wipe", html, title, note, cap}   a before/after picture in the site's one compare module (wipe.js), used by hand in the slot.
+// What the voice talks about is on screen from its first word: the compare picture (halves and handle) stands in the slot as soon
+// as its line starts, already usable; when the voice has finished only Skip / Continue are added, and the handle stays where it was.
 (()=>{const PL=window.PodLabs;if(!PL)return;const hr=document.documentElement.lang==="hr";
-PL.add("wipe",{kind:"look",title:hr?"Usporedba":"Compare",mount(el,arg){
+const box=document.querySelector(".pod[data-stage][data-episode]");let keep=null;
+const build=(el,arg)=>{
   el.insertAdjacentHTML("beforeend",arg.html||"");
+  const w=el.querySelector(".cwipe");if(w&&keep!=null)w.setAttribute("data-start",String(keep));
   if(arg.note){const c=document.createElement("p");c.className="st-cap";c.textContent=arg.note;el.appendChild(c)}
   if(window.Wipe)Wipe.init(el);
-}})})();
+  if(w)new MutationObserver(()=>{const p=parseFloat(w.style.getPropertyValue("--p"));if(!isNaN(p))keep=p}).observe(w,{attributes:true,attributeFilter:["style"]});
+};
+PL.add("wipe",{kind:"look",title:hr?"Usporedba":"Compare",mount(el,arg){build(el,arg)}});
+if(box)fetch(box.dataset.episode).then(r=>r.json()).then(ep=>{
+  const L=ep.lines||[];if(!L.some(l=>l.wait&&l.wait.lab==="wipe"))return;
+  const early=()=>{const slot=box.querySelector(".st-slot"),a=box.querySelector("audio");if(!slot||!a)return;
+    const n=[...slot.querySelectorAll(".st-in:not(.out)")].pop();if(!n||n.classList.contains("st-lab")||n.classList.contains("st-start")||n.dataset.early)return;
+    const l=L[PodCore.lineAt(L,a.currentTime)];if(!l||!l.wait||l.wait.lab!=="wipe")return;
+    n.dataset.early="1";n.classList.remove("st-empty");n.classList.add("st-early");n.innerHTML="";keep=null;build(n,l.wait)};
+  const hook=()=>{const slot=box.querySelector(".st-slot");if(!slot){setTimeout(hook,300);return}new MutationObserver(early).observe(slot,{childList:true});early()};
+  hook();
+}).catch(()=>{})})();

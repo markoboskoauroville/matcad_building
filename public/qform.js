@@ -10,6 +10,9 @@ function mount(root,o={}){
 const id=o.q||root.dataset.q, L=(o.lang||root.dataset.lang)==="hr"?"hr":"en", T=window.TXT.q, RD=window.TXT.read, FACTS=window.TXT.facts||[], ONLY=o.only||null;
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const rp=(text,tag="p",cls="")=>`<div class="rp ${cls}"><button class="rd" type="button" aria-label="${esc(RD)}">${esc(RD)}</button><${tag} class="rt" data-read>${esc(text)}</${tag}></div>`;
+const EX=L==="hr"?{h:"Dodatni dokumenti",p:"Sve drugo što nam želite dati: dokumenti, fotografije, nacrti, bilo koja datoteka. Učitajte što god želite."}
+  :{h:"Additional documents",p:"Anything else you want to give us: documents, photographs, drawings, any file. Upload whatever you like."};
+const extra=()=>`<div class="qextra"><h3>${esc(EX.h)}</h3><p class="note">${esc(EX.p)}</p>${filesBox("_extra")}</div>`;   // at the end of every questionnaire
 let Q,A={},F=[],sent=[],sec=0;const timers={},puts={},status=document.createElement("p");status.className="qstat note";status.setAttribute("aria-live","polite");
 const qs=()=>Q.sections.flatMap(s=>s.questions);
 const answered=()=>qs().filter(q=>A[q.id]!=null||F.some(f=>f.qid===q.id||String(f.qid).startsWith(q.id+":"))).length;
@@ -58,13 +61,13 @@ function filesBox(qid,photos){
       <label class="btn ghost qadd"><input type="file" multiple ${photos?'accept="image/*"':""}><span>${esc(T.attach)}</span></label><div class="up" hidden><div class="up-bar"><i></i></div><div class="up-msg note"></div></div></div>`;
 }
 function fileList(box){
-  const q=qs().find(x=>x.id===box.dataset.q.split(":")[0]), notes=A[q.id]||{}, mine=F.filter(f=>f.qid===box.dataset.q);
+  const q=qs().find(x=>x.id===box.dataset.q.split(":")[0])||{id:box.dataset.q,type:"files"}, notes=A[q.id]||{}, mine=F.filter(f=>f.qid===box.dataset.q);
   box.querySelector(".qfl").innerHTML=mine.map(f=>`<li data-f="${f.id}"><a href="/api/files/${f.id}">${esc(f.name)}</a> <span class="note">${Upload.size(f.size)}</span> ${Upload.tools(f)}`+
     (q.type==="photos"?`<input type="text" class="qpn" placeholder="${esc(T.photo_note)}" value="${esc(notes[f.id])}">`:"")+`</li>`).join("");
 }
 function draw(){
   if(ONLY){const qq=qs().filter(q=>ONLY.includes(q.id));
-    root.innerHTML=`<ol class="qlist qonly">${qq.map(q=>`<li class="qq" data-type="${q.type}">${rp(q.label[L],"p","qlabel")}${field(q)}</li>`).join("")}</ol>`;
+    root.innerHTML=`<ol class="qlist qonly">${qq.map(q=>`<li class="qq" data-type="${q.type}">${rp(q.label[L],"p","qlabel")}${field(q)}</li>`).join("")}</ol>${extra()}`;
     root.appendChild(status);root.querySelectorAll(".qfiles").forEach(fileList);return}
   const N=Q.sections.length;
   let h=`<div class="eyebrow">${esc(Q.title[L])}</div>`;
@@ -75,7 +78,7 @@ function draw(){
     h+=`<h2>${esc(s.title[L])}</h2>${rp(s.intro[L],"p","note")}<ol class="qlist">${s.questions.map(q=>`<li class="qq" data-type="${q.type}">${rp(q.label[L],"p","qlabel")}${field(q)}</li>`).join("")}</ol>`;
     h+=`<div class="qnav">${sec>0?`<button class="btn ghost" data-go="-1">${esc(T.back)}</button>`:"<span></span>"}<button class="btn" data-go="1">${esc(T.next)}</button></div>`;
   }else{
-    h+=`<h2>${esc(T.send)}</h2><p class="note">${esc(T.send_note)}</p>`+(sent.length?`<p class="qsent">${esc(T.sent)}: ${sent.map(d=>Upload.date(d)).join(", ")}</p>`:"")+
+    h+=`<h2>${esc(T.send)}</h2><p class="note">${esc(T.send_note)}</p>`+(sent.length?`<p class="qsent">${esc(T.sent)}: ${sent.map(d=>Upload.date(d)).join(", ")}</p>`:"")+extra()+
        `<div class="qnav"><button class="btn ghost" data-go="-1">${esc(T.back)}</button><button class="btn" id="qsend">${esc(sent.length?T.send_again:T.send)}</button></div>`;
   }
   root.innerHTML=h;root.appendChild(status);

@@ -421,3 +421,48 @@ body .pod.stage .st-lab:has(.qslot)::before,body .pod.stage .st-lab:has(.cx-slot
   font:800 clamp(20px,3.4vw,28px)/1.15 Archivo,sans-serif;font-stretch:108%;color:var(--ink)}
 body .pod.stage .st-lab:has(.qslot) .st-pair,body .pod.stage .st-lab:has(.cx-slot) .st-pair{border-top:0;background:none;padding:8px max(16px,calc(50% - 400px)) max(28px,env(safe-area-inset-bottom))}
 .qslot .qlist{margin-top:8px}
+
+/* ---- 7.12.2026: a film in the tour has one set of controls, under the picture (guide-labs.js); the tour's own bar and the
+   host step aside while it plays, like for a question. The compare picture stands in the slot from the first word. ---- */
+body .pod.stage:has(.st-lab video){grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top" "slot"}
+body .pod.stage:has(.st-lab video) .cw,body .pod.stage:has(.st-lab video) .pod-art{display:none}
+body .pod.stage:has(.st-lab video) .st-slot{margin:0;border:0;border-radius:0;background:#000}
+body .pod.stage .st-lab:has(video) .st-pair{display:none}
+body .pod.stage .st-lab:has(video) .st-labbody{padding:0;gap:0;overflow:hidden;background:#000}
+body .pod.stage .st-lab:has(video) video{border-radius:0;cursor:pointer}
+body .pod.stage .st-lab:has(video) .st-cap{padding:4px 12px;background:#000;color:#aeb8c4}
+.fx-bar{flex:none;background:var(--surf);border-top:1px solid var(--line);padding:6px 12px max(8px,env(safe-area-inset-bottom));color:var(--ink)}
+.fx-seek,body .fx-seek{-webkit-appearance:none;appearance:none;display:block;width:100%;height:30px;min-height:0;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent;cursor:pointer;--p:0%}
+.fx-seek::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(to right,var(--acc) var(--p),rgba(255,255,255,.2) var(--p))}
+.fx-seek::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(to right,var(--acc) var(--p),rgba(255,255,255,.2) var(--p))}
+.fx-seek::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-6px;border-radius:50%;background:var(--acc);border:2px solid #06171a}
+.fx-seek::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--acc);border:2px solid #06171a}
+.fx-seek:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.fx-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.fx-time{font-size:12.5px;color:var(--ink2);white-space:nowrap}
+.fx-tp{display:flex;align-items:center;gap:6px}
+.fx-rt{display:flex;justify-content:flex-end;align-items:center;gap:2px}
+.fx-bar .pb{color:var(--ink)}
+.fx-bar .pb.pod-pp{color:#06171a}
+.fx-bar .fx-cc{width:auto;min-width:44px;border-radius:22px;font:600 13px "IBM Plex Mono",monospace}
+.fx-bar .fx-cc[aria-pressed="false"]{opacity:.45;text-decoration:line-through}
+@media (max-width:480px){.fx-row{grid-template-columns:1fr auto;grid-template-areas:"t r" "p p";row-gap:0}.fx-time{grid-area:t}.fx-rt{grid-area:r}.fx-tp{grid-area:p;justify-content:center;gap:4px}}
+.st-lab:fullscreen{background:#000;display:flex;flex-direction:column}
+.st-lab:fullscreen .st-labbody{flex:1;min-height:0;display:flex;flex-direction:column}
+.st-lab:fullscreen video{flex:1;min-height:0;width:100%;object-fit:contain}
+body .pod.stage .st-in.st-early{display:flex;align-items:stretch;justify-content:flex-start;flex-direction:column;gap:6px;padding:8px;overflow:hidden}
+body .pod.stage .st-in.st-early .cwipe{flex:1;min-height:0;width:100%;height:100%;aspect-ratio:auto}
+body .pod.stage .st-in.st-early .cwipe img{width:100%;height:100%;object-fit:cover}
+body .pod.stage .st-in.st-early .st-cap{flex:none;margin:0;color:var(--ink2);font:500 12px/1.35 "IBM Plex Sans",sans-serif;text-align:center}
+
+/* additional documents at the end of every questionnaire; the admin's report of one person's answers */
+.qextra{margin-top:18px;padding:16px;border:1px dashed var(--line);border-radius:var(--r);background:var(--surf)}
+.qextra h3{margin:0 0 6px;font:700 17px/1.25 Archivo,sans-serif}
+.qslot .qextra{margin-top:12px}
+.rep h3{margin:22px 0 8px;font:700 17px/1.25 Archivo,sans-serif;color:var(--acc)}
+.rep dl{margin:0}.rep dt{margin-top:14px;color:var(--ink2);font-size:14px}.rep dd{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.rep dd.none{color:var(--ink2);font-style:italic}.rep ul{margin:4px 0 0;padding-left:18px}
+.rep .repmeta{color:var(--ink2);font-size:13px}
+#answers tr[data-q]{cursor:pointer}#answers tr[data-q]:hover td{background:rgba(255,255,255,.04)}
+@media print{body.adm.printing>*:not(#rd){display:none!important}body.adm.printing #rd{position:static;display:block;max-height:none;border:0;color:#000;background:#fff}body.adm.printing #rd .phead .x,body.adm.printing #rd .repprint{display:none}}
+.rep{padding:4px 18px 20px}
