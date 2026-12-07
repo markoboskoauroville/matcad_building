@@ -198,3 +198,4 @@ input:focus{border-color:var(--acc);outline:none}
 .film video+.attr{bottom:auto;top:6px}
 .mlink{margin:6px 0 10px;font-size:14px}
 .tbl{overflow-x:auto;margin:12px 0}.tbl table{border-collapse:collapse;width:100%;font-size:14px}.tbl th,.tbl td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+#kukljica.invite .wrap{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:18px 18px 8px;background:var(--surf)}
