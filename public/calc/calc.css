@@ -73,3 +73,19 @@
   .cx-sheet tr{break-inside:avoid}
   a{color:#000}
 }
+/* charts of the other calculations */
+.cx-v select{width:100%;min-height:42px;background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:var(--r);padding:0 8px;font:500 14px "IBM Plex Sans",sans-serif}
+.cx-gl{stroke:var(--line);stroke-width:1}
+.cx-tick{font:11px "IBM Plex Mono",monospace;fill:var(--ink3)}
+.cx-dot{fill:var(--ink);stroke:var(--surf);stroke-width:2}
+.cx-track{fill:var(--line);opacity:.6}
+.cx-bar{fill:var(--cy)}
+.cx-refl{stroke:var(--am);stroke-width:2;stroke-dasharray:5 3}
+.cx-band{fill:var(--cy)} .cx-band.b0{fill-opacity:.12} .cx-band.b1{fill-opacity:.24} .cx-band.b2{fill-opacity:.38} .cx-band.b3{fill-opacity:.55} .cx-band.b4{fill-opacity:.75}
+.cx-mark{fill:var(--ink)}
+.cx-floor{fill:var(--bg2);stroke:var(--line)}
+.cx-wx{fill:var(--cy)} .cx-wy{fill:var(--am)}
+.cx-chk.info .cx-ic{color:var(--ink3)}
+.cx-list button{font:500 13px "IBM Plex Mono",monospace;border:1px solid var(--line);border-radius:14px;padding:4px 12px;color:var(--ink2);background:none;cursor:pointer}
+.cx-list button[aria-current="true"]{color:var(--ink);border-color:var(--cy)}
+.cx-list li:has(button){border:0;padding:0}
