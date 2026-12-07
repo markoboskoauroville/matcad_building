@@ -331,3 +331,7 @@ input:focus{border-color:var(--acc);outline:none}
 .totour{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1.5px solid var(--acc);border-radius:18px;color:var(--ink);text-decoration:none;font:600 13.5px "IBM Plex Sans",sans-serif;white-space:nowrap;flex:none}
 .totour::before{content:"";width:0;height:0;border-left:8px solid var(--acc);border-top:5px solid transparent;border-bottom:5px solid transparent}
 .totour:hover,.totour:focus-visible{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+/* the journal issue a paper stood in (articles page): a quiet box inside the card, links only */
+.aissue{margin:14px 0 6px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surf2)}
+.aissue h4{margin:0 0 4px;font-size:15px}.aissue h5{margin:12px 0 6px;font-size:13px;color:var(--ink2);text-transform:uppercase;letter-spacing:.08em}
+.aissue-go{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}.aissue-also{margin:0;padding-left:18px}.aissue-also li{margin:0 0 8px;line-height:1.4}
