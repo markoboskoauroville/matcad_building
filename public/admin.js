@@ -26,7 +26,7 @@ function tiles(){
     ["Signed in",`${week}`,"in the last 7 days"],
     ["Answers",`${O.answers.length}`,`${sent} sent`],
     ["Uploads",`${O.files.length}`,size(O.bytes||0)],
-    ["Storage writes today",`${O.writes} / ${O.writeLimit}`,`<span class="meter"><i style="width:${pct}%"></i></span>counted by the site (UTC day ${esc(O.day)})`],
+    ["Storage writes today",`${O.writes}`,`<span class="meter"><i style="width:${pct}%"></i></span>of about ${Math.round(O.writeLimit).toLocaleString("en-GB")} a day (1 million a month included); counted by the site, UTC day ${esc(O.day)}`],
   ].map(([h,v,s])=>`<div class="tile"><span class="th">${h}</span><b>${esc(v)}</b><span class="note">${s}</span></div>`).join("")}
 
 // ---- user list ----
