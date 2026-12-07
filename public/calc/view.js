@@ -1,11 +1,12 @@
 /* Calculation page: inputs step by step, a live drawing, the worksheet line by line, print.
    Reads its texts and example inputs from <script type="application/json" id="calcdata"> on the page:
-   { ui, calcs: { <id>: { labels: {groups, params, plots, checks}, examples: [{name, values}] } } } */
+   { ui, calcs: { <id>: { labels: {groups, params, plots, checks}, examples: [{name, values}] } } }
+   CalcView(root, D, {page}) mounts one calculator into root; the page makes one, the guide's slot can make another (one module). */
 (function () {
   "use strict";
   const E = window.CalcEngine, fmt = E.fmt;
-  const D = JSON.parse(document.getElementById("calcdata").textContent);
-  const U = D.ui, root = document.getElementById("calc");
+  function CalcView(root, D, o = {}) {
+  const U = D.ui, page = !!o.page;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const sub = (s) => esc(s).replace(/([A-Za-zσδγφν'*)])_([A-Za-z0-9,*]+)/g, "$1<sub>$2</sub>");
   const tsub = (s) => esc(s).replace(/([A-Za-zσδγφν'*)])_([A-Za-z0-9,*]+)/g, '$1<tspan baseline-shift="sub" font-size="75%">$2</tspan>');
@@ -19,8 +20,10 @@
     groups = [...new Set(calc.params.map((p) => p.group))];
     val = Object.fromEntries(calc.params.map((p) => [p.id, p.def]));
     if (ex[0]) Object.assign(val, ex[0].values);
-    document.querySelectorAll("[data-calc]").forEach((b) => b.setAttribute("aria-current", b.dataset.calc === id ? "true" : "false"));
-    document.querySelectorAll(".cx-about[data-for]").forEach((d) => (d.hidden = d.dataset.for !== id));
+    if (page) {
+      document.querySelectorAll("[data-calc]").forEach((b) => b.setAttribute("aria-current", b.dataset.calc === id ? "true" : "false"));
+      document.querySelectorAll(".cx-about[data-for]").forEach((d) => (d.hidden = d.dataset.for !== id));
+    }
     const P = (p) => T.params[p.id] || {};
     const input = (p) => p.type === "select"
       ? `<select data-p="${p.id}">${p.options.map((o) => `<option value="${esc(o)}" ${String(val[p.id]) === String(o) ? "selected" : ""}>${esc((P(p).options || {})[o] || o)}</option>`).join("")}</select>`
@@ -53,7 +56,7 @@
   }
   document.addEventListener("click", (ev) => {
     const b = ev.target.closest("button"); if (!b) return;
-    if (b.dataset.calc) { history.replaceState(null, "", "#" + b.dataset.calc); mount(b.dataset.calc); return; }
+    if (b.dataset.calc && page) { history.replaceState(null, "", "#" + b.dataset.calc); mount(b.dataset.calc); return; }
     if (!root.contains(b)) return;
     if (b.dataset.step) show(+b.dataset.step);
     if (b.dataset.go) show(step + +b.dataset.go);
@@ -222,5 +225,9 @@
         : `<p class="cx-chk ${c.ok ? "ok" : "no"}"><span class="cx-ic" aria-hidden="true">${c.ok ? "✓" : "✗"}</span>${name}: <span class="mono">${sub(c.text)}</span> · <b>${esc(c.ok ? U.ok : U.notok)}</b></p>`;
     }).join("");
   }
-  mount((location.hash || "").slice(1) || D.start);
+  return { mount };
+  }
+  window.CalcView = CalcView;
+  const el = document.getElementById("calc"), data = document.getElementById("calcdata");
+  if (el && data) CalcView(el, JSON.parse(data.textContent), { page: true }).mount((location.hash || "").slice(1) || JSON.parse(data.textContent).start);
 })();

@@ -2,25 +2,28 @@
 // One section on screen, progress shown, every answer saved as it is written, any question may stay empty,
 // files attach to their question, "Send" can be repeated. Types: text, long, link, date, choice, files, photos, factcheck,
 // checklist (lines with have/show + files), repeat (blocks of fields, "add another").
+// QForm.mount(el, {q, only:[question ids], lang}) draws just those questions anywhere (the guide's questionnaire step): same fields,
+// same save (PUT /api/q/<id>), no sections, no Send; it returns {flush()} which saves what is still waiting.
 (()=>{
-const root=document.getElementById("qf");if(!root)return;
-const id=root.dataset.q, L=root.dataset.lang==="hr"?"hr":"en", T=window.TXT.q, RD=window.TXT.read, FACTS=window.TXT.facts||[];
+function mount(root,o={}){
+const id=o.q||root.dataset.q, L=(o.lang||root.dataset.lang)==="hr"?"hr":"en", T=window.TXT.q, RD=window.TXT.read, FACTS=window.TXT.facts||[], ONLY=o.only||null;
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const rp=(text,tag="p",cls="")=>`<div class="rp ${cls}"><button class="rd" type="button" aria-label="${esc(RD)}">${esc(RD)}</button><${tag} class="rt" data-read>${esc(text)}</${tag}></div>`;
-let Q,A={},F=[],sent=[],sec=0;const timers={},status=document.createElement("p");status.className="qstat note";status.setAttribute("aria-live","polite");
+let Q,A={},F=[],sent=[],sec=0;const timers={},puts={},status=document.createElement("p");status.className="qstat note";status.setAttribute("aria-live","polite");
 const qs=()=>Q.sections.flatMap(s=>s.questions);
 const answered=()=>qs().filter(q=>A[q.id]!=null||F.some(f=>f.qid===q.id||String(f.qid).startsWith(q.id+":"))).length;
 async function load(){
   const [q,a,f]=await Promise.all([fetch(`/questionnaires/${id}.json`).then(r=>r.json()),fetch(`/api/q/${id}`).then(r=>r.json()),fetch(`/api/files?q=${id}`).then(r=>r.json())]);
   Q=q;Object.entries(a.answers||{}).forEach(([k,v])=>A[k]=v.v);sent=a.sent||[];F=f.files||[];
-  const m=/#s(\d+)/.exec(location.hash);sec=m?Math.min(+m[1],Q.sections.length):0;draw();
+  const m=!ONLY&&/#s(\d+)/.exec(location.hash);sec=m?Math.min(+m[1],Q.sections.length):0;draw();
 }
 function save(qid,value){
   if(value===""||value==null||(typeof value==="object"&&!Object.keys(value).length))delete A[qid];else A[qid]=value;
   clearTimeout(timers[qid]);status.textContent=T.saving;
-  timers[qid]=setTimeout(async function put(){
+  const put=puts[qid]=async function put(){delete puts[qid];
     const r=await fetch(`/api/q/${id}`,{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify({qid,value:A[qid]??null,lang:L})}).catch(()=>null);
-    if(r&&r.ok){status.textContent=T.saved;prog()}else{status.textContent=T.save_failed;timers[qid]=setTimeout(put,5000)}},900);
+    if(r&&r.ok){status.textContent=T.saved;prog()}else{status.textContent=T.save_failed;puts[qid]=put;timers[qid]=setTimeout(put,5000)}};
+  timers[qid]=setTimeout(put,900);
 }
 function prog(){const p=root.querySelector(".qprog");if(!p)return;const n=qs().length,a=answered();
   p.querySelector("span").textContent=sec<Q.sections.length?`${T.section} ${sec+1} ${T.of} ${Q.sections.length} · ${a} / ${n} ${T.answered}`:`${a} / ${n} ${T.answered}`;
@@ -59,6 +62,9 @@ function fileList(box){
     (q.type==="photos"?`<input type="text" class="qpn" placeholder="${esc(T.photo_note)}" value="${esc(notes[f.id])}">`:"")+`</li>`).join("");
 }
 function draw(){
+  if(ONLY){const qq=qs().filter(q=>ONLY.includes(q.id));
+    root.innerHTML=`<ol class="qlist qonly">${qq.map(q=>`<li class="qq" data-type="${q.type}">${rp(q.label[L],"p","qlabel")}${field(q)}</li>`).join("")}</ol>`;
+    root.appendChild(status);root.querySelectorAll(".qfiles").forEach(fileList);return}
   const N=Q.sections.length;
   let h=`<div class="eyebrow">${esc(Q.title[L])}</div>`;
   if(sec===0)h+=`<h1 class="qh1">${esc(Q.title[L])}</h1>${rp(Q.intro[L],"p","lead")}`;
@@ -114,4 +120,8 @@ root.addEventListener("click",async e=>{
     if(r&&r.ok){sent=(await r.json()).sent;draw();status.textContent=T.done}else{b.disabled=false;status.textContent=T.save_failed}}
 });
 load();
+return {flush:()=>Promise.all(Object.keys(puts).map(k=>{clearTimeout(timers[k]);return puts[k]()}))};
+}
+window.QForm={mount};
+const el=document.getElementById("qf");if(el)mount(el);
 })();

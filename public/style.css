@@ -11,6 +11,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",
 body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
   background:radial-gradient(900px 480px at 78% -8%,rgba(240,181,74,.10),transparent 60%),radial-gradient(700px 420px at 4% 12%,rgba(53,224,232,.07),transparent 62%)}
 main{position:relative;z-index:1}
+section[id]{scroll-margin-top:96px}   /* the sticky top bar never covers a section reached from the guide's details */
 .wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px;position:relative;z-index:1}
 a{color:var(--acc)}
 img{max-width:100%;height:auto;display:block}
@@ -272,3 +273,19 @@ input:focus{border-color:var(--acc);outline:none}
 .mr-sent.mr-active,.mr-sent.mr-paused{background:var(--hl-line);box-shadow:0 0 0 3px var(--hl-line);opacity:1}
 .mr-busy{opacity:.7}
 @media (forced-colors:active){.rp.now .w.on,.mr-w.mr-now{outline:2px solid Highlight}}
+/* the lesson film page (7.12.2026): the site's .film box, bigger; chapters as a list that follows the film */
+.filmpage .film.fbig{aspect-ratio:16/9;margin:18px 0 8px;border:1px solid var(--line)}
+.filmpage .film.fbig video{object-fit:contain}
+.filmpage video::cue{background:rgba(8,11,16,.78);color:#f3f6fa;font-family:"IBM Plex Sans",system-ui,sans-serif}
+.flang{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+.flang a{min-width:48px;text-align:center;text-decoration:none}
+.flang a:not([aria-current]){background:transparent;color:var(--ink2);border:1px solid var(--line)}
+.fchs{list-style:none;padding:0;margin:0 0 30px;display:grid;gap:8px}
+.fchs li{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);padding:8px 12px}
+.fch{display:block;width:100%;text-align:left;background:none;border:0;color:var(--ink);font:inherit;font-weight:600;padding:6px 0;cursor:pointer;min-height:44px}
+.fch .mono{color:var(--acc);margin-right:8px;font-weight:500}
+.fch.on{color:var(--acc)}
+.fchs li:has(.fch.on){border-color:var(--acc)}
+.fread{display:block;font-size:13.5px;padding-bottom:4px}
+.fcred{padding-left:18px}
+.filmlink a{font-weight:600}

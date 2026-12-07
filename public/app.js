@@ -9,9 +9,14 @@ fetch("/api/me").then(r=>r.json()).then(m=>{if(m.role==="admin"){const a=$("#adm
 {const out=document.querySelector('.topnav a[href="/api/logout"]');   // "Account": own password and sessions
  if(out&&!document.querySelector('.topnav a[href="/account"]')){const a=document.createElement("a");a.href="/account";
   a.textContent=document.documentElement.lang==="hr"?"Račun":"Account";out.before(a)}}
-document.querySelectorAll(".lsw a[data-lang]").forEach(a=>a.addEventListener("click",async e=>{e.preventDefault();
+// the language switch: every .lsw link, also ones drawn later (the guide's own EN/HR); the choice is kept on the account
+document.addEventListener("click",async e=>{const a=e.target.closest(".lsw a[data-lang]");if(!a)return;e.preventDefault();
   await fetch("/api/lang",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({lang:a.dataset.lang})}).catch(()=>{});
-  location.href=a.getAttribute("href")}));
+  location.href=a.getAttribute("href")});
+// "Back to the guide" on the pages without it: shown once the guide has been started on this device (its progress is kept there)
+if(!document.querySelector(".pod[data-stage]")){let started=false;try{started=Object.keys(localStorage).some(k=>k.startsWith("pod:resume:"))}catch(_){}
+  if(started){const hr=document.documentElement.lang==="hr",b=document.createElement("a");b.className="st-back";b.href=hr?"/hr/":"/";
+    b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg><span>'+(hr?"Natrag u vodiča":"Back to the guide")+"</span>";document.body.appendChild(b)}}
 const errText=(j,st)=>(T.err&&T.err[j.code])||j.error||String(st);
 // send(file, {q, qid, progress(fraction, text)}) -> file meta; throws Error(text)
 async function send(file,o={}){
