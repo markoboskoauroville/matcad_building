@@ -1,4 +1,4 @@
-// Add-on to the vendored player (vendor/podcast.js): inside the lit line, the word being said is a red block (word-timing.md 4a).
+// Add-on to the vendored player (vendor/podcast.js): inside the lit line, the word being said is marked (style.css, read-aloud highlight; word-timing.md 4a).
 // Each word span carries data-a (start) and data-b (end) in seconds of the episode; a 60 ms tick follows the audio.
 (()=>{
 let a=null,last=null;

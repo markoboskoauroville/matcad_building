@@ -5,16 +5,8 @@
    opts: {voice, engine, speed, onstart, onend}. Needs voiced at 127.0.0.1:8837. */
 (function(){
   const BASE = (document.currentScript && document.currentScript.src.replace(/\/reader\.js.*$/, '')) || 'http://127.0.0.1:8837';
-  const CSS = `
-  .mr-sent{padding:1px 2px;border-radius:5px;transition:background .12s,color .12s,opacity .2s;opacity:.6;cursor:pointer}
-  .mr-sent.mr-done{opacity:.92}
-  .mr-sent.mr-active{background:#ffd93b;color:#10120a;opacity:1;box-shadow:0 0 0 3px #ffd93b}
-  .mr-sent.mr-paused{background:rgba(255,217,59,.34);opacity:1;box-shadow:0 0 0 3px rgba(255,217,59,.34)}
-  .mr-sent .mr-w{border-radius:4px}
-  .mr-sent.mr-active .mr-w.mr-now,.mr-sent.mr-paused .mr-w.mr-now{background:#e23b4e;color:#fff;padding:0 2px;margin:0 -2px;
-    -webkit-box-decoration-break:clone;box-decoration-break:clone}
-  .mr-busy{opacity:.7}`;
-  const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
+  // the highlight look is the site's own: style.css, block "read-aloud highlight" (one module for every page)
+  
   let audio = null, S = [], lastSent = -1, lastWord = -2, raf = 0, current = null, box = null, endcb = null;
   const WORD_LEAD = 0.02;
   const CLK = {pred:0,lastWall:0,lastObs:-1,ready:false};

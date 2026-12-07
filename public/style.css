@@ -94,13 +94,7 @@ section.hero{border-top:0;padding-top:34px}
   font:500 12px "IBM Plex Mono",monospace;letter-spacing:.04em;cursor:pointer;white-space:nowrap}
 .rd:hover,.rp.reading .rd{border-color:var(--acc);color:var(--acc)}
 .rp[data-t]{cursor:pointer}
-.rp.now{background:#ffd93b;box-shadow:0 0 0 6px #ffd93b}
-.rp.now .rt{color:#10120a;font-weight:600}
-.rp.now .rd{background:#10120a;color:#ffd93b;border-color:#10120a}
-.rp .w{border-radius:3px}
-.rp.now .w.on{background:#e23b4e;color:#fff;padding:0 2px;margin:0 -2px}
 .rp.lead .rt{color:var(--ink2);font-size:18px}.rp.note .rt{color:var(--ink3);font-size:15px}
-.rp.now.lead .rt,.rp.now.note .rt{color:#10120a}
 .vnote{padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surf)}
 .vnote .rt{font-size:14.5px;color:var(--ink2)}
 .quote .rp .rt{font-family:Archivo,sans-serif;font-size:22px;font-weight:700}
@@ -266,3 +260,17 @@ input:focus{border-color:var(--acc);outline:none}
 @media (max-width:560px){.panel{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;border:0}.adm .wrap{padding:0 14px}.tile b{font-size:21px}}
 .ftools{display:inline-flex;gap:4px;flex-wrap:wrap}.fbtn{min-height:34px;padding:0 10px;border-radius:17px;border:1px solid var(--line);background:var(--surf2);color:var(--ink);font-size:13px;cursor:pointer}
 .fbtn:hover{border-color:var(--acc)}
+
+/* ---- read-aloud highlight: ONE module for every page that reads (whole-page player .rp.now/.w.on, paragraph reader .mr-*).
+   Reading never restyles the text: same font, size, weight, colour and layout. Only tints from the site palette, drawn with
+   background and box-shadow (no padding, margin or weight change, so no line ever reflows). Marko, 7.12.2026. ---- */
+:root{--hl-line:color-mix(in srgb,var(--acc) 13%,transparent);--hl-word:color-mix(in srgb,var(--acc) 24%,transparent)}
+.rp.now{background:var(--hl-line);box-shadow:0 0 0 6px var(--hl-line)}
+.rp.now .rd{border-color:var(--acc);color:var(--acc)}
+.rp .w,.mr-w{border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.rp.now .w.on,.mr-sent.mr-active .mr-w.mr-now,.mr-sent.mr-paused .mr-w.mr-now{background:var(--hl-word);box-shadow:0 2px 0 var(--acc);text-decoration:none}
+.mr-sent{border-radius:4px;transition:background .15s,opacity .2s;cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.mr-sent.mr-done{opacity:.8}
+.mr-sent.mr-active,.mr-sent.mr-paused{background:var(--hl-line);box-shadow:0 0 0 3px var(--hl-line);opacity:1}
+.mr-busy{opacity:.7}
+@media (forced-colors:active){.rp.now .w.on,.mr-w.mr-now{outline:2px solid Highlight}}

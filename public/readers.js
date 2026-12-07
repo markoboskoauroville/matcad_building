@@ -1,5 +1,5 @@
 // Read-me buttons: every <div class="rp"><button class="rd">…</button><X data-read>text</X></div> reads its own text aloud
-// with reader.js (MantraReader, unchanged): the sentence lit yellow, the word red; a second press stops; one sound at a time.
+// with reader.js (MantraReader): the sentence and the word are marked in the site palette (style.css, read-aloud highlight); a second press stops; one sound at a time.
 // The page's language picks the voice. Readers.bind(root) wires buttons added later.
 (()=>{
 const lang=document.documentElement.lang==="hr"?"hr":"en";
