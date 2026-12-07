@@ -1,0 +1,49 @@
+// Shared page behaviour: admin link, language switch (kept on the account), the chunked private upload (window.Upload)
+// and, where the page has one, the main upload box with its file list.
+(()=>{
+const T=(window.TXT||{}).upload||{}, $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const size=n=>n<1048576?Math.max(1,Math.round(n/1024))+" KB":(n/1048576).toFixed(1)+" MB";
+const date=s=>new Date(s).toLocaleString(document.documentElement.lang,{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+fetch("/api/me").then(r=>r.json()).then(m=>{if(m.role==="admin"){const a=$("#adminlink");if(a)a.hidden=false}}).catch(()=>{});
+document.querySelectorAll(".lsw a[data-lang]").forEach(a=>a.addEventListener("click",async e=>{e.preventDefault();
+  await fetch("/api/lang",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({lang:a.dataset.lang})}).catch(()=>{});
+  location.href=a.getAttribute("href")}));
+const errText=(j,st)=>(T.err&&T.err[j.code])||j.error||String(st);
+// send(file, {q, qid, progress(fraction, text)}) -> file meta; throws Error(text)
+async function send(file,o={}){
+  let r=await fetch("/api/files",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({name:file.name,size:file.size,q:o.q,qid:o.qid})});
+  let j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(errText(j,r.status));
+  const {id,chunk,chunks}=j;
+  for(let n=0;n<chunks;n++){
+    const part=file.slice(n*chunk,Math.min(file.size,(n+1)*chunk));
+    for(let k=0;;k++){r=await fetch(`/api/files/${id}?n=${n}`,{method:"PUT",body:part}).catch(()=>null);
+      if(r&&r.ok)break;if(r&&r.status<500){j=await r.json().catch(()=>({}));throw new Error(errText(j,r.status))}if(k>=2)throw new Error("connection")}
+    if(o.progress)o.progress((n+1)/chunks,`${size(Math.min(file.size,(n+1)*chunk))} / ${size(file.size)}`);
+  }
+  r=await fetch(`/api/files/${id}`,{method:"POST"});j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(errText(j,r.status));
+  return j.file;
+}
+window.Upload={send,size,date,esc};
+// the list of questionnaires (new, in progress, sent) where the page has one
+const ql=$("#qlist");
+if(ql)fetch("/api/q").then(r=>r.json()).then(j=>{const L=document.documentElement.lang,ST=(window.TXT||{}).qstate||{},base=L==="hr"?"/hr":"";
+  ql.innerHTML=j.questionnaires.map(q=>`<li class="qli ${q.state}"><a href="${base}/q/${esc(q.id)}/"><b>${esc((q.title||{})[L]||q.id)}</b><span class="qst">${esc(ST[q.state]||q.state)}</span></a></li>`).join("")}).catch(()=>{});
+const inp=$("#file");if(!inp)return;
+const box=$("#up"),bar=box.querySelector(".up-bar i"),nm=box.querySelector(".up-name"),um=box.querySelector(".up-msg"),drop=$("#drop");
+async function list(){
+  const r=await fetch("/api/files");if(!r.ok)return;const j=await r.json();
+  $("#files tbody").innerHTML=j.files.map(f=>`<tr><td><a href="/api/files/${f.id}">${esc(f.name)}</a></td><td class="n">${size(f.size)}</td><td class="n">${date(f.created)}</td></tr>`).join("");
+  $("#nofiles").hidden=j.files.length>0;$("#files").hidden=!j.files.length;
+}
+async function go(file){
+  box.hidden=false;box.classList.remove("err");nm.textContent=file.name;bar.style.width="0";um.textContent=T.sending+"…";
+  try{await send(file,{progress:(p,t)=>{bar.style.width=(p*100).toFixed(1)+"%";um.textContent=T.sending+" "+t}});um.textContent=T.done+": "+file.name;list()}
+  catch(e){box.classList.add("err");um.textContent=T.failed+": "+e.message}
+}
+inp.onchange=()=>{if(inp.files[0])go(inp.files[0]);inp.value=""};
+["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(f)go(f)});
+list();
+})();
