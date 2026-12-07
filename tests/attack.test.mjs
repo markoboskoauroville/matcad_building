@@ -341,3 +341,17 @@ test("the articles page: refused without a session in both languages; served wit
   const cookie = await login(env, USER);
   const r = await call(env, "GET", "/articles/", { cookie }); assert.equal(r.status, 200); assert.ok(r.text.includes("private articles"));
 });
+
+test("the compare pictures (the map-service view is licensed for the signed-in site only): refused without a session, every size", async () => {
+  const env = await site();
+  const keys = ["/img/above/earth_16x9_960_en.jpg", "/img/above/earth_16x9_2400_hr.jpg", "/img/above/earth_4x5_640_en.jpg", "/img/above/earth_4x5_1440_hr.jpg", "/img/above/photo_4x5_1080_en.jpg"];
+  for (const k of keys) await env.DB.put("site:" + k, new Uint8Array([0xff, 0xd8, 0xff, 1, 2, 3]).buffer, { metadata: { type: "image/jpeg" } });
+  for (const k of keys) {
+    for (const q of ["", "?v=1"]) {
+      const r = await call(env, "GET", k + q, { headers: { range: "bytes=0-3" } });
+      assert.equal(r.status, 302, k); assert.equal(r.headers.get("location"), ORIGIN + "/login", k); assert.equal(r.headers.get("content-type")?.startsWith("image/") ?? false, false, k);
+    }
+  }
+  const cookie = await login(env, USER);
+  const ok = await call(env, "GET", keys[0], { cookie }); assert.equal(ok.status, 200); assert.equal(ok.headers.get("content-type"), "image/jpeg");
+});

@@ -302,3 +302,28 @@ input:focus{border-color:var(--acc);outline:none}
 .arole{font-size:15px}
 .alinks{font-size:12.5px;overflow-wrap:anywhere}
 .aread{font-size:11.5px;margin:4px 0 0}
+/* the compare wipe (wipe.js, one module): 4:5 on phones, 16:9 wider; the box keeps its ratio before the pictures load */
+.cwipe{--p:50%;position:relative;overflow:hidden;border-radius:var(--r);background:var(--surf);border:1px solid var(--line);
+  aspect-ratio:16/9;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:ew-resize;isolation:isolate;margin:14px 0 8px}
+.cwipe picture,.cwipe img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cwipe img{object-fit:cover;pointer-events:none;-webkit-user-drag:none}
+.cwipe .cwipe-a{clip-path:inset(0 calc(100% - var(--p)) 0 0);z-index:1}
+.cwipe .cwipe-bar{position:absolute;top:0;bottom:0;left:var(--p);width:2px;margin-left:-1px;z-index:2;background:var(--acc);box-shadow:0 0 12px rgba(240,181,74,.75)}
+.cwipe .cwipe-knob{position:absolute;top:50%;left:var(--p);width:52px;height:52px;margin:-26px 0 0 -26px;z-index:3;border-radius:50%;
+  background:rgba(13,17,23,.8);border:2px solid var(--acc);color:var(--acc);box-shadow:0 0 16px rgba(240,181,74,.45);display:grid;place-items:center;
+  touch-action:none;cursor:grab}
+.cwipe .cwipe-knob::before{content:"";position:absolute;inset:-14px;border-radius:50%}
+.cwipe .cwipe-knob svg{width:28px;height:28px}
+.cwipe .cwipe-knob:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
+.cwipe.dragging .cwipe-knob{cursor:grabbing}
+.cwipe .cwipe-tag{position:absolute;top:12px;z-index:4;padding:4px 8px;border-radius:4px;background:rgba(13,17,23,.75);color:var(--ink);
+  font:500 11px/16px "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase;transition:opacity .2s;pointer-events:none}
+.cwipe .cwipe-tag.l{left:12px}.cwipe .cwipe-tag.r{right:12px}
+.cwipe[data-p-low] .cwipe-tag.l,.cwipe[data-p-high] .cwipe-tag.r{opacity:0}
+@media (max-width:640px){.cwipe,.above-hero{aspect-ratio:4/5}}
+@media (prefers-reduced-motion:reduce){.cwipe .cwipe-tag{transition:none}}
+.above-hero{position:relative;display:block;aspect-ratio:16/9;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:var(--surf);margin:0 0 8px}
+.above-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.above-hero .go{position:absolute;left:12px;top:12px;padding:6px 12px;border-radius:16px;background:rgba(13,17,23,.8);color:var(--acc);font:600 14px "IBM Plex Sans",sans-serif}
+.above{margin:0 0 26px}
+@media (max-width:640px){.above-hero{aspect-ratio:4/5}}
