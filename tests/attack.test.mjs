@@ -18,7 +18,7 @@ const R = {
   "/api/login": await imp("api/login.js"), "/api/google": await imp("api/google.js"), "/api/logout": await imp("api/logout.js"),
   "/api/me": await imp("api/me.js"), "/api/password": await imp("api/password.js"), "/api/sessions": await imp("api/sessions.js"),
   "/api/admin/users": await imp("api/admin/users.js"), "/api/admin/overview": await imp("api/admin/overview.js"),
-  "/api/admin/answers": await imp("api/admin/answers.js"), "/api/files": await imp("api/files/index.js"),
+  "/api/admin/answers": await imp("api/admin/answers.js"), "/api/files": await imp("api/files/index.js"), "/api/lang": await imp("api/lang.js"),
   "/api/files/:id": await imp("api/files/[id].js"), "/api/q/:id": await imp("api/q/[id].js"),
 };
 
@@ -290,4 +290,21 @@ test("security headers on every answer; inline script only by its hash", async (
   for (const [h, v] of [["x-frame-options", "DENY"], ["x-content-type-options", "nosniff"], ["referrer-policy", "strict-origin-when-cross-origin"]]) assert.equal(r.headers.get(h), v);
   assert.match(r.headers.get("strict-transport-security"), /max-age=63072000/);
   const l = await call(env, "GET", "/login"); assert.match(l.headers.get("content-security-policy"), /default-src 'self'/);
+});
+
+test("storage: one key per user; two saves at once keep both; the old single value is only read; a delete stays deleted", async () => {
+  const env = await site(), a = await login(env, ADMIN);
+  assert.ok(env.DB.m.has("u:" + ADMIN), "sign-in wrote the user's own key");
+  const before = env.DB.m.get("users").v;
+  await Promise.all([
+    call(env, "POST", "/api/admin/users", { cookie: a, body: { action: "edit", email: USER, lang: "hr" } }),
+    call(env, "POST", "/api/lang", { cookie: await login(env, OTHER), body: { lang: "hr" } }),
+  ]);
+  const users = await lib.getUsers(env);
+  assert.equal(users[USER].lang, "hr"); assert.equal(users[OTHER].lang, "hr");
+  assert.equal(env.DB.m.get("users").v, before, "the old value is never written");
+  assert.equal((await call(env, "POST", "/api/admin/users", { cookie: a, body: { action: "delete", email: OTHER, confirm: OTHER } })).status, 200);
+  assert.equal(await lib.getUser(env, OTHER), null, "not brought back from the old value");
+  assert.equal((await call(env, "POST", "/api/login", { body: { email: OTHER, password: PW[OTHER] } })).status, 401);
+  assert.deepEqual(JSON.parse(env.DB.m.get("uidx").v), [ADMIN, GUSER, USER].sort());
 });

@@ -55,7 +55,7 @@ function filesBox(qid,photos){
 }
 function fileList(box){
   const q=qs().find(x=>x.id===box.dataset.q.split(":")[0]), notes=A[q.id]||{}, mine=F.filter(f=>f.qid===box.dataset.q);
-  box.querySelector(".qfl").innerHTML=mine.map(f=>`<li data-f="${f.id}"><a href="/api/files/${f.id}">${esc(f.name)}</a> <span class="note">${Upload.size(f.size)}</span>`+
+  box.querySelector(".qfl").innerHTML=mine.map(f=>`<li data-f="${f.id}"><a href="/api/files/${f.id}">${esc(f.name)}</a> <span class="note">${Upload.size(f.size)}</span> ${Upload.tools(f)}`+
     (q.type==="photos"?`<input type="text" class="qpn" placeholder="${esc(T.photo_note)}" value="${esc(notes[f.id])}">`:"")+`</li>`).join("");
 }
 function draw(){
@@ -90,6 +90,9 @@ root.addEventListener("input",e=>{
     if(t.value.trim())v[t.closest("li").dataset.f]=t.value;else delete v[t.closest("li").dataset.f];save(qid,v)}
 });
 function repVal(box){return [...box.querySelectorAll(".qrep")].map(fs=>{const o={_n:+fs.dataset.n};fs.querySelectorAll("[data-f]").forEach(x=>{if(x.value.trim())o[x.dataset.f]=x.value});return o})}
+root.addEventListener("click",async e=>{const box=e.target.closest(".qfiles");if(!box)return;
+  const r=await Upload.manage(e);if(!r)return;
+  if(r.deleted){F=F.filter(f=>f.id!==r.id);const q=box.dataset.q.split(":")[0];if(A[q]&&typeof A[q]==="object"&&A[q][r.id]!==undefined){const v={...A[q]};delete v[r.id];save(q,v)}}else F=F.map(f=>f.id===r.id?{...f,name:r.file.name}:f);fileList(box);prog()});
 root.addEventListener("change",async e=>{
   const t=e.target;if(!t.matches(".qadd input[type=file]"))return;
   const box=t.closest(".qfiles"),up=box.querySelector(".up"),bar=up.querySelector("i"),msg=up.querySelector(".up-msg");

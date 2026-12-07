@@ -27,16 +27,29 @@ async function send(file,o={}){
   r=await fetch(`/api/files/${id}`,{method:"POST",headers:{"content-type":"application/json"},body:"{}"});j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(errText(j,r.status));
   return j.file;
 }
-window.Upload={send,size,date,esc};
+// rename / delete one of my files (the owner, or an admin); the extension stays
+const FT={en:{ren:"Rename",del:"Delete",ask:"New name (the ending stays):",sure:n=>`Delete "${n}"? This cannot be undone.`},
+          hr:{ren:"Preimenuj",del:"Obriši",ask:"Novi naziv (nastavak ostaje):",sure:n=>`Obrisati „${n}”? To se ne može poništiti.`}};
+const ft=()=>Object.assign({},FT[document.documentElement.lang==="hr"?"hr":"en"],T.manage||{});
+const tools=f=>`<span class="ftools"><button type="button" class="fbtn" data-ren="${esc(f.id)}">${esc(ft().ren)}</button><button type="button" class="fbtn" data-del="${esc(f.id)}">${esc(ft().del)}</button></span>`;
+async function manage(e){const b=e.target.closest("button[data-ren],button[data-del]");if(!b)return null;
+  const id=b.dataset.ren||b.dataset.del,link=b.closest("li,tr").querySelector("a"),name=link?link.textContent:"";
+  if(b.dataset.ren){const n=prompt(ft().ask,name.replace(/\.[^.]+$/,""));if(!n)return null;
+    const r=await fetch("/api/files/"+id,{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({name:n})});
+    const j=await r.json().catch(()=>({}));if(!r.ok){alert(j.error||r.status);return null}return {id,file:j.file}}
+  if(!confirm(ft().sure(name)))return null;
+  const r=await fetch("/api/files/"+id,{method:"DELETE"});if(!r.ok){alert(r.status);return null}return {id,deleted:true}}
+window.Upload={send,size,date,esc,tools,manage};
 // the list of questionnaires (new, in progress, sent) where the page has one
 const ql=$("#qlist");
 if(ql)fetch("/api/q").then(r=>r.json()).then(j=>{const L=document.documentElement.lang,ST=(window.TXT||{}).qstate||{},base=L==="hr"?"/hr":"";
   ql.innerHTML=j.questionnaires.map(q=>`<li class="qli ${q.state}"><a href="${base}/q/${esc(q.id)}/"><b>${esc((q.title||{})[L]||q.id)}</b><span class="qst">${esc(ST[q.state]||q.state)}</span></a></li>`).join("")}).catch(()=>{});
 const inp=$("#file");if(!inp)return;
 const box=$("#up"),bar=box.querySelector(".up-bar i"),nm=box.querySelector(".up-name"),um=box.querySelector(".up-msg"),drop=$("#drop");
+$("#files").addEventListener("click",async e=>{if(await manage(e))list()});
 async function list(){
   const r=await fetch("/api/files");if(!r.ok)return;const j=await r.json();
-  $("#files tbody").innerHTML=j.files.map(f=>`<tr><td><a href="/api/files/${f.id}">${esc(f.name)}</a></td><td class="n">${size(f.size)}</td><td class="n">${date(f.created)}</td></tr>`).join("");
+  $("#files tbody").innerHTML=j.files.map(f=>`<tr><td><a href="/api/files/${f.id}">${esc(f.name)}</a></td><td class="n">${size(f.size)}</td><td class="n">${date(f.created)}</td><td>${tools(f)}</td></tr>`).join("");
   $("#nofiles").hidden=j.files.length>0;$("#files").hidden=!j.files.length;
 }
 async function go(file){

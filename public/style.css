@@ -264,3 +264,5 @@ input:focus{border-color:var(--acc);outline:none}
 .acct h2.h3{font-size:19px;margin:22px 0 6px}.acct .must{background:rgba(240,181,74,.12);border:1px solid var(--acc);border-radius:8px;padding:10px 12px;color:var(--ink)}
 .acct .back{margin-top:22px;font-size:14.5px}.gwrap{display:flex;justify-content:center;min-height:44px}
 @media (max-width:560px){.panel{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;border:0}.adm .wrap{padding:0 14px}.tile b{font-size:21px}}
+.ftools{display:inline-flex;gap:4px;flex-wrap:wrap}.fbtn{min-height:34px;padding:0 10px;border-radius:17px;border:1px solid var(--line);background:var(--surf2);color:var(--ink);font-size:13px;cursor:pointer}
+.fbtn:hover{border-color:var(--acc)}

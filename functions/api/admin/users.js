@@ -1,4 +1,4 @@
-import { getUsers, putUsers, publicUser, hashPw, audit, json, breached, BREACHED } from "../../_lib.js";
+import { getUsers, saveUsers, publicUser, hashPw, audit, json, breached, BREACHED } from "../../_lib.js";
 import { addUser, editUser, deleteUser, publicSessions, dropSession, norm } from "../../_users.mjs";
 // GET: every user (with their active sessions). POST {action: add | edit | delete | endsession, ...}.
 // Only an admin reaches this: the middleware checks the role from the server's own record on every request.
@@ -18,10 +18,10 @@ export async function onRequestPost({ request, env, data }) {
   else if (b.action === "endsession") {
     const u = users[norm(b.email)];
     if (!u || typeof b.id !== "string") return json({ error: "No such session." }, 400);
-    dropSession(u, b.id); r = { users, key: u.email, audit: `ended one session of ${u.email}` };
+    r = { users: { ...users, [u.email]: dropSession({ ...u }, b.id) }, key: u.email, audit: `ended one session of ${u.email}` };
   } else return json({ error: "Unknown action." }, 400);
   if (r.error) return json({ error: r.error }, 400);
-  await putUsers(env, r.users);
+  await saveUsers(env, users, r.users);
   await audit(env, actor, r.audit);
   const out = r.key ? { ...publicUser(r.users[r.key]), sessions: publicSessions(r.users[r.key], Date.now(), data.who.sid) } : null;
   return json({ ok: true, user: out, relogin: !!(r.self && r.bump) });

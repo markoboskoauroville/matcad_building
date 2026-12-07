@@ -16,8 +16,36 @@ export const json = (d, status = 200, h = {}) =>
 export const normEmail = (e) => String(e || "").trim().toLowerCase();
 export const validEmail = (e) => /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(e);
 
-export async function getUsers(env) { return (await env.DB.get("users", "json")) || {}; }
-export async function putUsers(env, u) { await env.DB.put("users", JSON.stringify(u)); }
+// One KV key per user ("u:<email>") and an index "uidx" = [emails], so two saves of different users never overwrite each other.
+// Before the first save in this scheme everything lived in one value "users"; it is still read as a fallback and never written again.
+const ukey = (e) => "u:" + e;
+async function legacy(env) { return (await env.DB.get("users", "json")) || {}; }
+async function index(env) {
+  const i = await env.DB.get("uidx", "json");
+  return i || Object.keys(await legacy(env));
+}
+export async function getUser(env, email) {
+  if (!email) return null;
+  const u = await env.DB.get(ukey(email), "json");
+  if (u) return u;
+  const i = await env.DB.get("uidx", "json");
+  if (i && !i.includes(email)) return null;   // deleted after the move
+  return (await legacy(env))[email] || null;
+}
+export async function getUsers(env) {
+  const list = await Promise.all((await index(env)).map((e) => getUser(env, e)));
+  return Object.fromEntries(list.filter(Boolean).map((u) => [u.email, u]));
+}
+export async function putUser(env, u) { await env.DB.put(ukey(u.email), JSON.stringify(u)); }
+// write only what changed between two maps of users (rules work on the whole map: last admin, unique email)
+export async function saveUsers(env, before, after) {
+  for (const [e, u] of Object.entries(after)) if (JSON.stringify(before[e]) !== JSON.stringify(u)) await putUser(env, u);
+  const gone = Object.keys(before).filter((e) => !after[e]);
+  for (const e of gone) await env.DB.delete(ukey(e));
+  const keys = Object.keys(after).sort();
+  const old = await env.DB.get("uidx", "json");
+  if (!old || gone.length || keys.some((e) => !old.includes(e))) await env.DB.put("uidx", JSON.stringify(keys));
+}
 import { addSession, findSession, dropSession, isLocked, nextLock, ABS, canPassword as canPw } from "./_users.mjs";
 export { publicUser, canGoogle, canPassword } from "./_users.mjs";
 // the hashing the user rules are given: a new salt each time, never the password itself
@@ -66,23 +94,23 @@ export async function newSession(user, request, via) {
 // who is signed in, or null. ctx.waitUntil gets the "seen" write when it is due.
 export async function readSession(env, request, ctx) {
   const c = cookieToken(request); if (!c || !c.email) return null;
-  const users = await getUsers(env), u = users[c.email];
+  const u = await getUser(env, c.email);
   const h = await sha256hex(c.token), f = findSession(u, h, Date.now());
   if (!f) return null;
-  if (f.touch && ctx && ctx.waitUntil) { f.s.s = Date.now(); ctx.waitUntil(putUsers(env, users)); }
+  if (f.touch && ctx && ctx.waitUntil) { f.s.s = Date.now(); ctx.waitUntil(putUser(env, u)); }
   return { email: u.email, name: u.name, role: u.role, lang: u.lang || null, mustChange: !!u.mustChange, pw: canPw(u), sid: h };
 }
 export async function endSession(env, request) {
   const c = cookieToken(request); if (!c || !c.email) return;
-  const users = await getUsers(env), u = users[c.email]; if (!u) return;
+  const u = await getUser(env, c.email); if (!u) return;
   const h = await sha256hex(c.token);
-  if ((u.sessions || []).some((s) => s.h === h)) { dropSession(u, h); await putUsers(env, users); }
+  if ((u.sessions || []).some((s) => s.h === h)) { dropSession(u, h); await putUser(env, u); }
 }
-export async function loginResponse(env, request, users, user, via, password) {
+export async function loginResponse(env, request, user, via, password) {
   if (password && (user.iter || 0) < ITER) Object.assign(user, await hashPw(password));   // older, weaker hashes are renewed at sign-in
   user.lastLogin = new Date().toISOString(); user.lastVia = via;
   const cookie = await newSession(user, request, via);
-  users[user.email] = user; await putUsers(env, users);
+  await putUser(env, user);
   return json({ ok: true, name: user.name, role: user.role, mustChange: !!user.mustChange }, 200, { "set-cookie": cookie });
 }
 
