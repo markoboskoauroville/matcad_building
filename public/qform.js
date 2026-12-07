@@ -107,7 +107,7 @@ root.addEventListener("click",async e=>{
   if(g){if(window.Readers)Readers.stop();sec=Math.max(0,Math.min(Q.sections.length,sec+ +g.dataset.go));draw();root.scrollIntoView({block:"start"});return}
   if(e.target.closest("#qsend")){const b=e.target.closest("#qsend");b.disabled=true;
     await Promise.all(Object.keys(timers).map(k=>new Promise(r=>setTimeout(r,950))));
-    const r=await fetch(`/api/q/${id}?send`,{method:"POST"}).catch(()=>null);
+    const r=await fetch(`/api/q/${id}?send`,{method:"POST",headers:{"content-type":"application/json"},body:"{}"}).catch(()=>null);
     if(r&&r.ok){sent=(await r.json()).sent;draw();status.textContent=T.done}else{b.disabled=false;status.textContent=T.save_failed}}
 });
 load();

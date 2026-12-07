@@ -6,6 +6,9 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const size=n=>n<1048576?Math.max(1,Math.round(n/1024))+" KB":(n/1048576).toFixed(1)+" MB";
 const date=s=>new Date(s).toLocaleString(document.documentElement.lang,{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
 fetch("/api/me").then(r=>r.json()).then(m=>{if(m.role==="admin"){const a=$("#adminlink");if(a)a.hidden=false}}).catch(()=>{});
+{const out=document.querySelector('.topnav a[href="/api/logout"]');   // "Account": own password and sessions
+ if(out&&!document.querySelector('.topnav a[href="/account"]')){const a=document.createElement("a");a.href="/account";
+  a.textContent=document.documentElement.lang==="hr"?"Račun":"Account";out.before(a)}}
 document.querySelectorAll(".lsw a[data-lang]").forEach(a=>a.addEventListener("click",async e=>{e.preventDefault();
   await fetch("/api/lang",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({lang:a.dataset.lang})}).catch(()=>{});
   location.href=a.getAttribute("href")}));
@@ -17,11 +20,11 @@ async function send(file,o={}){
   const {id,chunk,chunks}=j;
   for(let n=0;n<chunks;n++){
     const part=file.slice(n*chunk,Math.min(file.size,(n+1)*chunk));
-    for(let k=0;;k++){r=await fetch(`/api/files/${id}?n=${n}`,{method:"PUT",body:part}).catch(()=>null);
+    for(let k=0;;k++){r=await fetch(`/api/files/${id}?n=${n}`,{method:"PUT",headers:{"content-type":"application/octet-stream"},body:part}).catch(()=>null);
       if(r&&r.ok)break;if(r&&r.status<500){j=await r.json().catch(()=>({}));throw new Error(errText(j,r.status))}if(k>=2)throw new Error("connection")}
     if(o.progress)o.progress((n+1)/chunks,`${size(Math.min(file.size,(n+1)*chunk))} / ${size(file.size)}`);
   }
-  r=await fetch(`/api/files/${id}`,{method:"POST"});j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(errText(j,r.status));
+  r=await fetch(`/api/files/${id}`,{method:"POST",headers:{"content-type":"application/json"},body:"{}"});j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(errText(j,r.status));
   return j.file;
 }
 window.Upload={send,size,date,esc};

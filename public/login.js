@@ -3,13 +3,13 @@
 const TX={
  en:{title:"Sign in",email:"Email",password:"Password",submit:"Sign in",or:"or",google:"Sign in with Google",busy:"Signing in…",
   loading:"Google is still loading, please try again.",gfail:"Google sign-in could not start. Please use your email and password.",
-  wrong:"Wrong email or password.",many:"Too many tries. Please wait 15 minutes and try again.",empty:"Please enter your email and password.",
-  net:"No connection. Please try again.",google_err:"Google sign-in failed.",
+  wrong:"Wrong email or password.",many:"Too many tries. Please wait and try again later, or sign in with Google.",empty:"Please enter your email and password.",
+  net:"No connection. Please try again.",google_err:"Google sign-in failed.",nogoogle:"Google sign-in is switched off for this account. Please use your email and password.",
   notcreated:"Account is not created. Please contact {c} to create an account."},
  hr:{title:"Prijava",email:"E-pošta",password:"Lozinka",submit:"Prijava",or:"ili",google:"Prijava putem Googlea",busy:"Prijava u tijeku…",
   loading:"Google se još učitava, pokušajte ponovno.",gfail:"Prijava putem Googlea nije uspjela. Prijavite se e-poštom i lozinkom.",
-  wrong:"Pogrešna e-pošta ili lozinka.",many:"Previše pokušaja. Pričekajte 15 minuta pa pokušajte ponovno.",empty:"Upišite e-poštu i lozinku.",
-  net:"Nema veze. Pokušajte ponovno.",google_err:"Prijava putem Googlea nije uspjela.",
+  wrong:"Pogrešna e-pošta ili lozinka.",many:"Previše pokušaja. Pričekajte pa pokušajte kasnije ili se prijavite putem Googlea.",empty:"Upišite e-poštu i lozinku.",
+  net:"Nema veze. Pokušajte ponovno.",google_err:"Prijava putem Googlea nije uspjela.",nogoogle:"Za ovaj račun prijava putem Googlea je isključena. Prijavite se e-poštom i lozinkom.",
   notcreated:"Račun nije otvoren. Za otvaranje računa javite se na {c}."}};
 const ck=(document.cookie.match(/(?:^|;\s*)lang=(en|hr)/)||[])[1];
 let L=ck||(/^(hr|bs|sr|sh)\b/i.test(navigator.language||"")?"hr":"en");
@@ -26,16 +26,22 @@ paint();
 const CODES={401:"wrong",429:"many",400:"empty"};
 f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector("button");b.disabled=true;say("busy",true);
   try{const r=await fetch("/api/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email:f.email.value,password:f.password.value})});
-    if(r.ok){location.href="/";return}say(CODES[r.status]||"wrong")}
+    if(r.ok){const j=await r.json().catch(()=>({}));location.href=j.mustChange?"/account":"/";return}say(CODES[r.status]||"wrong")}
   catch(_){say("net")}b.disabled=false};
 const CID="260195292447-iucr95n1oc2burmm9o598ilh43vhompd.apps.googleusercontent.com";
-document.getElementById("google").onclick=()=>{
-  if(!window.google||!google.accounts){say("loading");return}
-  google.accounts.oauth2.initTokenClient({client_id:CID,scope:"openid email profile",prompt:"select_account",
-    error_callback:()=>say("gfail"),
-    callback:async r=>{if(!r||!r.access_token){say("gfail");return}say("busy",true);
-      const x=await fetch("/api/google",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({access_token:r.access_token})}).catch(()=>null);
-      if(!x){say("net");return}if(x.ok){location.href="/";return}
-      const j=await x.json().catch(()=>({}));if(j.error==="notcreated")for(const k in TX)TX[k].notcreated=TX[k].notcreated.replace("{c}",j.contact||"");say(j.error==="notcreated"?"notcreated":x.status===429?"many":"google_err")}}).requestAccessToken();
-};
+// Sign in with Google: Google's own button gives an ID token (credential) that the server verifies (signature, audience, issuer, expiry).
+async function onCredential(r){
+  if(!r||!r.credential){say("gfail");return}say("busy",true);
+  const x=await fetch("/api/google",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({credential:r.credential})}).catch(()=>null);
+  if(!x){say("net");return}if(x.ok){const j=await x.json().catch(()=>({}));location.href=j.mustChange?"/account":"/";return}
+  const j=await x.json().catch(()=>({}));if(j.error==="notcreated")for(const k in TX)TX[k].notcreated=TX[k].notcreated.replace("{c}",j.contact||"");
+  say(j.error==="notcreated"?"notcreated":j.error==="nogoogle"?"nogoogle":x.status===429?"many":"google_err")}
+let gReady=false;
+function gButton(){const box=document.getElementById("gbtn");if(!box)return;
+  if(!window.google||!google.accounts||!google.accounts.id){return}
+  if(!gReady){google.accounts.id.initialize({client_id:CID,callback:onCredential,ux_mode:"popup",auto_select:false,cancel_on_tap_outside:true,itp_support:true});gReady=true}
+  box.textContent="";google.accounts.id.renderButton(box,{type:"standard",theme:"filled_white",size:"large",shape:"pill",text:"signin_with",logo_alignment:"left",
+    width:Math.min(380,box.clientWidth||320),locale:L})}
+window.addEventListener("load",()=>{gButton();if(!gReady)setTimeout(()=>{gButton();if(!gReady)say("gfail")},2500)});
+document.querySelectorAll(".lsw a").forEach(a=>a.addEventListener("click",()=>setTimeout(gButton,0)));
 })();

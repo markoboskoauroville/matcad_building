@@ -12,7 +12,7 @@ jobs:
         with:
           node-version: 22
       - name: Test the calculations
-        run: node --test tests/*.test.js
+        run: node --test tests/*.test.js tests/*.test.mjs
       - name: Check credentials are present
         id: creds
         env:

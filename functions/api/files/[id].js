@@ -1,8 +1,9 @@
-import { json, NOSTORE } from "../../_lib.js";
+import { json, NOSTORE, audit } from "../../_lib.js";
 import { CHUNK, fileConfig, getFiles, putFiles, canSee, pub, sniff, deleteFile } from "./_files.js";
 // PUT ?n=k   one chunk (k from 0) of a pending upload, owner only
 // POST       finish: every chunk there with the right size, then the file is listed
 // GET        download (owner or admin), streamed chunk by chunk
+// PATCH {name} rename (owner or admin; the extension stays, so the kind of file cannot change)
 // DELETE     remove (owner or admin)
 const idOk = (id) => /^[0-9a-f]{24}$/.test(id);
 async function load(env, params, who) {
@@ -53,8 +54,19 @@ export async function onRequestGet({ env, params, data }) {
   return new Response(body, { headers: { "content-type": ((await fileConfig(env)).ext[f.ext] || [])[0] || "application/octet-stream", "content-length": String(f.size),
     "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(f.name)}`, ...NOSTORE } });
 }
+export async function onRequestPatch({ request, env, params, data }) {
+  const [files, f, err] = await load(env, params, data.who); if (err) return err;
+  if (f.state !== "done") return json({ error: "not found" }, 404);
+  const b = await request.json().catch(() => ({}));
+  let base = String(b.name || "").replace(/[\u0000-\u001f\\/<>:"|?*]/g, "_").trim().replace(/\.[a-z0-9]+$/i, "").slice(0, 170);
+  if (!base) return json({ error: "Enter a name." }, 400);
+  const old = f.name; f.name = `${base}.${f.ext}`; await putFiles(env, files);
+  if (f.owner !== data.who.email) await audit(env, data.who.email, `renamed a file of ${f.owner}: ${old} → ${f.name}`);
+  return json({ ok: true, file: pub(f) });
+}
 export async function onRequestDelete({ env, params, data }) {
   const [files, f, err] = await load(env, params, data.who); if (err) return err;
   await deleteFile(env, files, f.id); await putFiles(env, files);
+  if (f.owner !== data.who.email) await audit(env, data.who.email, `deleted a file of ${f.owner}: ${f.name}`);
   return json({ ok: true });
 }

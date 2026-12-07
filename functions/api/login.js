@@ -1,12 +1,15 @@
-import { getUsers, normEmail, checkPassword, loginResponse, json, limited, fail, rlKeys } from "../_lib.js";
+import { getUsers, normEmail, checkPassword, loginResponse, json, throttled, failed, cleared, TOO_MANY, canPassword } from "../_lib.js";
+// POST {email, password}. One answer for an unknown address, a wrong password, a disabled account or password sign-in switched off,
+// and the same work (one PBKDF2) in every case, so the answer never tells whether an account exists.
+const WRONG = "Wrong email or password.";
 export async function onRequestPost({ request, env }) {
   const b = await request.json().catch(() => ({}));
-  const email = normEmail(b.email), password = String(b.password || "");
+  const email = normEmail(b.email).slice(0, 254), password = String(b.password || "");
   if (!email || !password || password.length > 200) return json({ error: "Please enter your email and password." }, 400);
-  const keys = rlKeys(request, email);
-  if (await limited(env, keys)) return json({ error: "Too many tries. Please wait 15 minutes and try again." }, 429);
+  if (await throttled(env, request, email)) return json({ error: TOO_MANY }, 429);
   const users = await getUsers(env), u = users[email];
-  const ok = await checkPassword(u, password);
-  if (!ok || u.disabled) { await fail(env, keys); return json({ error: "Wrong email or password." }, 401); }
-  return loginResponse(env, users, u, "password");
+  const ok = await checkPassword(u && canPassword(u) ? u : null, password);
+  if (!ok || u.disabled) { await failed(env, request, email); return json({ error: WRONG }, 401); }
+  await cleared(env, email);
+  return loginResponse(env, request, users, u, "password", password);
 }
