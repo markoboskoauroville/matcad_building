@@ -10,8 +10,13 @@ function cells(text, max = 170) {
 // cells by words: words = [[start,end]|null] per text.split(" ") token; a cell = whole sentences up to max characters, timed by its first word
 function wordCells(text, words, max = 170) {
   const tok = String(text).split(" "); if (!Array.isArray(words) || words.length !== tok.length) return null;
-  const sents = []; let s = []; tok.forEach((w, i) => { s.push(i); if (/[.!?]["')]*$/.test(w)) { sents.push(s); s = [] } }); if (s.length) sents.push(s);
+  const sents0 = []; let s = []; tok.forEach((w, i) => { s.push(i); if (/[.!?]["')]*$/.test(w)) { sents0.push(s); s = [] } }); if (s.length) sents0.push(s);
   const len = ix => ix.map(i => tok[i]).join(" ").length, out = []; let cur = [];
+  // a sentence longer than a cell is cut at its commas (or, failing that, between words), so a cell always fits its bubble
+  const sents = []; sents0.forEach(p => { if (len(p) <= max) { sents.push(p); return }
+    let piece = []; p.forEach(i => { piece.push(i); const L = len(piece);
+      if ((/[,;:]["')]*$/.test(tok[i]) && L >= max * 0.35) || L >= max * 0.9) { sents.push(piece); piece = [] } });
+    if (piece.length) { if (sents.length && len(sents[sents.length - 1].concat(piece)) <= max && len(piece) < max * 0.3) sents[sents.length - 1] = sents[sents.length - 1].concat(piece); else sents.push(piece) } });
   sents.forEach(p => { if (cur.length && len(cur.concat(p)) > max) { out.push(cur); cur = p.slice() } else cur = cur.concat(p) }); if (cur.length) out.push(cur);
   return out.map(ix => { const f = ix.find(i => words[i]); return { from: ix[0], to: ix[ix.length - 1], text: ix.map(i => tok[i]).join(" "), t: f != null ? words[f][0] : null } });
 }
@@ -22,6 +27,7 @@ const POLICY = {
   film: { primary: "watch", auto: 3, autoDo: "start", later: "watchLater", hidePrimaryWhileRunning: true },
   q:    { primary: "done", auto: 0, startNow: true, later: "answerLater" },
   calc: { primary: "try", auto: 6, autoDo: "pass", later: "tryLater", runningPrimary: "done" },
+  look: { primary: "go", auto: 0, startNow: true, later: "later" },   // a picture to use by hand (a compare wipe): there at once, Continue goes on
   other:{ primary: "go", auto: 0, later: "later" }
 };
 // one wait: offer (the pair, maybe a countdown) -> running (the film plays, the fields are there) -> done | skipped | passed

@@ -30,3 +30,10 @@ PL.add("calc",{kind:"calc",title:hr?"Proračun":"Calculation",
     CalcView(box,calcData).mount(arg.calc);
   }});
 })();
+// wipe: {lab:"wipe", html, title, note, cap}   a before/after picture in the site's one compare module (wipe.js), used by hand in the slot
+(()=>{const PL=window.PodLabs;if(!PL)return;const hr=document.documentElement.lang==="hr";
+PL.add("wipe",{kind:"look",title:hr?"Usporedba":"Compare",mount(el,arg){
+  el.insertAdjacentHTML("beforeend",arg.html||"");
+  if(arg.note){const c=document.createElement("p");c.className="st-cap";c.textContent=arg.note;el.appendChild(c)}
+  if(window.Wipe)Wipe.init(el);
+}})})();

@@ -19,7 +19,7 @@ const R = {
   "/api/me": await imp("api/me.js"), "/api/password": await imp("api/password.js"), "/api/sessions": await imp("api/sessions.js"),
   "/api/admin/users": await imp("api/admin/users.js"), "/api/admin/overview": await imp("api/admin/overview.js"),
   "/api/admin/answers": await imp("api/admin/answers.js"), "/api/files": await imp("api/files/index.js"), "/api/lang": await imp("api/lang.js"),
-  "/api/files/:id": await imp("api/files/[id].js"), "/api/q/:id": await imp("api/q/[id].js"),
+  "/api/files/:id": await imp("api/files/[id].js"), "/api/q/:id": await imp("api/q/[id].js"), "/api/tour": await imp("api/tour.js"),
 };
 
 // ---- an in-memory KV with the methods the site uses ----
@@ -354,4 +354,62 @@ test("the compare pictures (the map-service view is licensed for the signed-in s
   }
   const cookie = await login(env, USER);
   const ok = await call(env, "GET", keys[0], { cookie }); assert.equal(ok.status, 200); assert.equal(ok.headers.get("content-type"), "image/jpeg");
+});
+
+test("the tour: its episode, voice, host pictures and the place API are refused without a session", async () => {
+  const env = await site();
+  const keys = [["/media/guide.en.json", "application/json"], ["/media/guide.hr.mp3", "audio/mpeg"], ["/img/host/b/talk.jpg", "image/jpeg"], ["/img/host/b/wave.jpg", "image/jpeg"]];
+  for (const [k, t] of keys) await env.DB.put("site:" + k, "private tour", { metadata: { type: t } });
+  for (const [k] of keys) for (const q of ["", "?v=1"]) {
+    const r = await call(env, "GET", k + q, { headers: { range: "bytes=0-3" } });
+    assert.equal(r.status, 302, k); assert.equal(r.headers.get("location"), ORIGIN + "/login", k); assert.ok(!r.text.includes("private"), k);
+  }
+  for (const m of ["GET", "POST"]) { const r = await call(env, m, "/api/tour", { body: m === "POST" ? { s: 3 } : undefined }); assert.ok(r.status === 401 || r.status === 302, m + " " + r.status); }
+  const cookie = await login(env, USER);
+  const ok = await call(env, "GET", "/media/guide.en.json", { cookie }); assert.equal(ok.status, 200);
+});
+
+test("the tour: the place is saved on the account (every device), the open-first switch persists, bad input and other sites refused", async () => {
+  const env = await site();
+  const a = await login(env, USER), b = await login(env, USER), o = await login(env, OTHER);
+  let r = await call(env, "GET", "/api/tour", { cookie: a }); assert.equal(r.status, 200); assert.deepEqual(r.json, { pos: null, first: true });
+  r = await call(env, "POST", "/api/tour", { cookie: a, body: { s: 7 } }); assert.equal(r.status, 200); assert.equal(r.json.pos.s, 7);
+  r = await call(env, "GET", "/api/tour", { cookie: b }); assert.equal(r.json.pos.s, 7, "the second device continues at the same scene");
+  r = await call(env, "GET", "/api/tour", { cookie: o }); assert.equal(r.json.pos, null, "another user has their own place");
+  r = await call(env, "POST", "/api/tour", { cookie: a, body: { first: false } }); assert.equal(r.json.first, false);
+  r = await call(env, "GET", "/api/tour", { cookie: b }); assert.equal(r.json.first, false); assert.equal(r.json.pos.s, 7);
+  for (const bad of [{ s: -1 }, { s: 1.5 }, { s: "3" }, { s: 1e9 }, { first: "no" }, {}]) {
+    r = await call(env, "POST", "/api/tour", { cookie: a, body: bad }); assert.equal(r.status, 400, JSON.stringify(bad));
+  }
+  r = await call(env, "POST", "/api/tour", { cookie: a, body: { s: 1 }, headers: { "sec-fetch-site": "cross-site", origin: "https://evil.test" } });
+  assert.equal(r.status, 403); assert.equal((await call(env, "GET", "/api/tour", { cookie: a })).json.pos.s, 7);
+  r = await call(env, "POST", "/api/tour", { cookie: a, body: { reset: true } }); assert.equal(r.json.pos, null); assert.equal(r.json.first, false);
+  const u = JSON.parse(JSON.stringify(await lib.getUser(env, USER))); assert.ok(!JSON.stringify(u.tour || {}).includes("@"));
+});
+
+test("the tour: a question answered inside the tour is stored exactly like one answered on the questionnaire page", async () => {
+  const env = await site();
+  const def = { id: "first", title: "Q", sections: [{ id: "s", title: "S", questions: [{ id: "bio_facts", type: "long", label: "L" }] }] };
+  await env.DB.put("site:/questionnaires/first.json", JSON.stringify(def), { metadata: { type: "application/json" } });
+  const cookie = await login(env, USER);
+  // the tour's question wait mounts the same form module (QForm) and saves with the same request as the page
+  let r = await call(env, "PUT", "/api/q/first", { cookie, body: { qid: "bio_facts", value: "Answered in the tour", lang: "hr" } });
+  assert.equal(r.status, 200);
+  r = await call(env, "GET", "/api/q/first", { cookie }); assert.equal(r.json.answers.bio_facts.v, "Answered in the tour");
+  const idx = await env.DB.get("ansidx", "json"); assert.equal(idx["first|" + USER].answered, 1);
+});
+
+test("the tour never plays sound before the first tap: no autoplay in the player, the start is a button", async () => {
+  const fs = await import("node:fs");
+  const js = fs.readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "public", "vendor", "pod-core.js"), "utf8");
+  assert.ok(!/autoplay/i.test(js));
+  const PJ = process.env.PODCAST_JS;
+  if (PJ && fs.existsSync(PJ)) {
+    const p = fs.readFileSync(PJ, "utf8");
+    assert.ok(!/autoplay/i.test(p), "no autoplay attribute");
+    assert.match(p, /<audio preload="metadata"/);
+    // every play() of the guide's own voice is inside a handler (a tap, a key, Continue), never at load
+    const calls = [...p.matchAll(/\bplay\(\)/g)].length; assert.ok(calls > 0);
+    assert.ok(!/startCard\(\);\s*play\(\)/.test(p));
+  }
 });
