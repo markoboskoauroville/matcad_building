@@ -89,3 +89,7 @@
 .cx-list button{font:500 13px "IBM Plex Mono",monospace;border:1px solid var(--line);border-radius:14px;padding:4px 12px;color:var(--ink2);background:none;cursor:pointer}
 .cx-list button[aria-current="true"]{color:var(--ink);border-color:var(--cy)}
 .cx-list li:has(button){border:0;padding:0}
+.cx-life{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin:8px 0 22px}
+.cx-life figure{margin:0}.cx-life img{border-radius:var(--r)}
+.cx-life figcaption{font-size:14px;color:var(--ink2);margin-top:6px}.cx-life figcaption .mono{display:block;font-size:11.5px;color:var(--ink3)}
+@media print{.cx-life,.cx-lifeh{display:none}}
