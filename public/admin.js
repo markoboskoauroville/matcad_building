@@ -61,26 +61,28 @@ function panel(email){
   if(!u){   // add a user
     $("#udh").textContent="Add user";
     ubody.innerHTML=`<form class="psec" data-s="add"><h3>Profile</h3>
-      <label>Email<input type="email" name="email" required autocomplete="off"></label><label>Name<input name="name" maxlength="80"></label>
+      <label>Email or username<input type="text" name="email" required autocomplete="off" autocapitalize="none" spellcheck="false"></label><label>Name<input name="name" maxlength="80"></label>
       <div class="lab">Role</div>${seg("role","user",[["user","User"],["admin","Admin"]])}
       <div class="lab">Language</div>${seg("lang","en",[["en","English"],["hr","Hrvatski"]])}
       <h3>Sign-in methods</h3>${sw("google",true,"Google sign-in allowed","Only with this exact Google address.")}
       ${sw("pwAllowed",false,"Password sign-in allowed","")}<div class="pwbox" hidden>${pwFields(true)}</div>
       <button class="btn" type="submit">Add user</button></form>`;
     const f=ubody.querySelector("form");f.pwAllowed.addEventListener("change",()=>f.querySelector(".pwbox").hidden=!f.pwAllowed.checked);
+    // a name without @ is a username: no Google, a password typed here
+    f.email.addEventListener("input",()=>{const un=f.email.value.trim()!==""&&!f.email.value.includes("@");f.google.disabled=un;if(un){f.google.checked=false;if(!f.pwAllowed.checked){f.pwAllowed.checked=true;f.querySelector(".pwbox").hidden=false}}});
   } else {
     $("#udh").textContent=u.name||u.email;
     const acts=O.audit.filter(a=>a.what.includes(u.email)||a.who===u.email).slice(0,15);
     ubody.innerHTML=`
     <form class="psec" data-s="profile"><h3>Profile</h3>
-      <label>Email<input type="email" name="newEmail" value="${esc(u.email)}" required></label>
+      <label>${u.username?"Username":"Email"} (the sign-in name)<input type="text" name="newEmail" value="${esc(u.email)}" required autocapitalize="none" spellcheck="false"></label>
       <label>Name<input name="name" value="${esc(u.name)}" maxlength="80"></label>
       <div class="lab">Role</div>${seg("role",u.role,[["user","User"],["admin","Admin"]])}
       <div class="lab">Language</div>${seg("lang",u.lang||"en",[["en","English"],["hr","Hrvatski"]])}
-      <p class="note">Changing the email or the role signs the person out everywhere.</p>
+      <p class="note">An email address, or a username without @ for a person who has no email (then: password only, no Google). Changing it or the role signs the person out everywhere.</p>
       <button class="btn" type="submit">Save profile</button></form>
     <form class="psec" data-s="methods"><h3>Sign-in methods</h3>
-      ${sw("google",u.google,"Google sign-in allowed","With the Google account of "+esc(u.email)+".")}
+      ${u.username?'<p class="note">Google sign-in: not possible, this account has a username and no email.</p><input type="checkbox" name="google" hidden>':sw("google",u.google,"Google sign-in allowed","With the Google account of "+esc(u.email)+".")}
       ${sw("pwAllowed",u.password,"Password sign-in allowed",u.hasPassword?"":"No password yet: set one below first.")}
       <p class="note">At least one must stay on.</p><button class="btn" type="submit">Save sign-in methods</button></form>
     <form class="psec" data-s="password"><h3>Password</h3>
@@ -99,7 +101,7 @@ function panel(email){
     <section class="psec danger"><h3>Danger zone</h3>
       <button class="btn ghost" data-toggle type="button">${u.disabled?"Enable account":"Disable account"}</button>
       <p class="note">${u.disabled?"The account is disabled: it cannot sign in.":"Disabling signs the person out everywhere and blocks sign-in; nothing is deleted."}</p>
-      <form data-s="delete"><label>To delete, type the email<input name="confirm" autocomplete="off" placeholder="${esc(u.email)}"></label>
+      <form data-s="delete"><label>To delete, type the email or username<input name="confirm" autocomplete="off" placeholder="${esc(u.email)}"></label>
       <button class="btn danger" type="submit" disabled>Delete user</button></form></section>`;
     const del=ubody.querySelector('[data-s="delete"]');
     del.confirm.addEventListener("input",()=>del.querySelector("button").disabled=del.confirm.value.trim().toLowerCase()!==u.email);

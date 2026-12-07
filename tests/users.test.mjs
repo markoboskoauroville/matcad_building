@@ -1,7 +1,7 @@
 // The user rules: last admin, at least one way in, must-change flow, no password echoed.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addUser, editUser, deleteUser, changeOwn, mustChangeAllows, publicUser, canGoogle, canPassword } from "../functions/_users.mjs";
+import { addUser, editUser, deleteUser, changeOwn, mustChangeAllows, publicUser, canGoogle, canPassword, validId, norm } from "../functions/_users.mjs";
 const hash = async (p) => ({ salt: "s", iter: 1, hash: "h:" + p });
 const verify = async (u, p) => u.hash === "h:" + p;
 const base = () => ({
@@ -62,4 +62,24 @@ test("must change: set by admin alone, the user is held, the flag clears after t
 test("delete asks for the typed email", () => {
   assert.match(deleteUser(base(), "a@x.org", "u@x.org", "u@x").error, /Type/);
   assert.equal(deleteUser(base(), "a@x.org", "u@x.org", "U@x.org ").users["u@x.org"], undefined);
+});
+
+test("a username account: no email, password only, never Google", async () => {
+  const PW = "a quiet river in spring";
+  assert.match((await addUser(base(), "a@x.org", { email: "reader1" }, hash, "now")).error, /At least one way|no password/);   // needs a password
+  const r = await addUser(base(), "a@x.org", { email: "  Reader1 ", password: PW, google: true }, hash, "now");
+  assert.equal(r.key, "reader1"); const u = r.users.reader1;
+  assert.equal(u.google, false); assert.equal(canGoogle(u), false); assert.equal(canPassword(u), true);
+  assert.equal(publicUser(u).username, true); assert.equal(publicUser(base()["a@x.org"]).username, false);
+  assert.match((await addUser(r.users, "a@x.org", { email: "READER1", password: PW }, hash, "now")).error, /exists/);             // unique without regard to case
+  assert.match((await editUser(r.users, "a@x.org", "reader1", { google: true }, hash)).error, /needs an email/);
+  assert.match((await editUser(r.users, "a@x.org", "reader1", { pwAllowed: false }, hash)).error, /At least one way/);
+  const e = await editUser(r.users, "a@x.org", "reader1", { newEmail: "reader.two", password: "another long phrase ok", mustChange: true }, hash);
+  assert.equal(e.key, "reader.two"); assert.equal(e.users["reader.two"].mustChange, true); assert.equal(e.users.reader1, undefined);
+  assert.match((await editUser(r.users, "a@x.org", "reader1", { newEmail: "a@x.org" }, hash)).error, /already/);
+  assert.match((await addUser(base(), "a@x.org", { email: "reader1", password: "reader1 reader1 123" }, hash, "now")).error, /must not contain/);
+});
+test("what counts as a sign-in name", () => {
+  for (const ok of ["reader1", "l.k-9_x", "abc", "a@x.org"]) assert.equal(validId(norm(ok)), true, ok);
+  for (const bad of ["ab", ".abc", "a b c", "a/b", "x".repeat(33), "a@b", "<script>", "../users", "a:b", "ime š"]) assert.equal(validId(norm(bad)), false, bad);
 });

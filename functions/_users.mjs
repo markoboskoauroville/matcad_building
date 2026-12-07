@@ -1,4 +1,6 @@
 // The rules for users, kept pure (no storage, no network) so the tests can run them.
+// The sign-in name ("email" in the record and everywhere as the key) is an email address OR a username without "@"
+// (Marko, 7.12.2026: "log in with username and password without email"): a username account has no Google sign-in.
 // A user: {email, name, role, lang, disabled, google, pwAllowed, mustChange, salt, hash, iter, sv, created, lastLogin, lastVia}.
 // hash(password) -> {salt, hash, iter} and verify(user, password) -> bool are passed in.
 // NIST SP 800-63B-4: 15 characters for a password that is the only factor, at least 64 allowed, no composition rules,
@@ -7,7 +9,12 @@ export const MIN_PW = 15, MAX_PW = 200;
 export const norm = (e) => String(e || "").trim().toLowerCase();
 export const valid = (e) => /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(e);
 // what a user may sign in with; older records have no switches: Google on, password on when one is set
-export const canGoogle = (u) => u.google !== false;
+// a username: 3 to 32 of a-z 0-9 . _ - , starting with a letter or digit; always lower case, so unique without regard to case
+export const isUsername = (e) => !String(e || "").includes("@");
+export const validName = (e) => /^[a-z0-9][a-z0-9._-]{2,31}$/.test(e);
+export const validId = (e) => (isUsername(e) ? validName(e) : valid(e));
+const BAD_ID = "Type an email address, or a username of 3 to 32 letters, digits, dots or dashes.";
+export const canGoogle = (u) => u.google !== false && !isUsername(u.email);
 export const canPassword = (u) => (u.pwAllowed === undefined ? !!u.hash : !!u.pwAllowed && !!u.hash);
 const activeAdmins = (users) => Object.values(users).filter((u) => u.role === "admin" && !u.disabled).length;
 const bool = (v, d) => (v === undefined || v === null ? d : !!v);
@@ -28,6 +35,7 @@ export function pwError(p, email = "", name = "") {
 }
 
 function finalCheck(u, users, actor, target) {
+  if (isUsername(u.email) && u.google) return "Google sign-in needs an email address; this account has a username.";
   if (!u.google && !u.pwAllowed) return "At least one way to sign in must stay on: Google or password.";
   if (u.pwAllowed && !u.hash) return "Password sign-in is on but there is no password yet: type one.";
   if (u.mustChange && !u.pwAllowed) return "\"Must change password\" needs password sign-in on.";
@@ -38,12 +46,12 @@ function finalCheck(u, users, actor, target) {
 
 export async function addUser(users, actor, d, hash, now) {
   const email = norm(d.email);
-  if (!valid(email)) return { error: "That is not an email address." };
+  if (!validId(email)) return { error: BAD_ID };
   if (users[email]) return { error: "This user exists already." };
   const pw = d.password ? String(d.password) : "";
   if (pw && pwError(pw, email, d.name)) return { error: pwError(pw, email, d.name) };
   const u = { email, name: String(d.name || email.split("@")[0]).trim().slice(0, 80), role: d.role === "admin" ? "admin" : "user", lang: d.lang === "hr" ? "hr" : "en",
-    disabled: false, google: bool(d.google, true), pwAllowed: bool(d.pwAllowed, !!pw), mustChange: !!d.mustChange, sv: 0, created: now };
+    disabled: false, google: isUsername(email) ? false : bool(d.google, true), pwAllowed: bool(d.pwAllowed, !!pw), mustChange: !!d.mustChange, sv: 0, created: now };
   if (pw) Object.assign(u, await hash(pw));
   const next = { ...users, [email]: u };
   const err = finalCheck(u, next, actor, email);
@@ -60,9 +68,9 @@ export async function editUser(users, actor, target, ch, hash) {
   let key = target;
   if (ch.newEmail != null && norm(ch.newEmail) !== target) {
     const e = norm(ch.newEmail);
-    if (!valid(e)) return { error: "That is not an email address." };
-    if (users[e]) return { error: "Another user has that email already." };
-    u.email = e; key = e; what.push(`email ${target} → ${e}`); bump = true;
+    if (!validId(e)) return { error: BAD_ID };
+    if (users[e]) return { error: "Another user has that sign-in name already." };
+    u.email = e; key = e; if (isUsername(e) && ch.google == null) u.google = false; what.push(`email ${target} → ${e}`); bump = true;
   }
   if (ch.name != null) { const n = String(ch.name).trim().slice(0, 80); if (n && n !== u.name) { u.name = n; what.push("name"); } }
   if (ch.role != null) { const r = ch.role === "admin" ? "admin" : "user"; if (r !== u.role) { u.role = r; what.push(`role ${r}`); bump = true; } }
@@ -86,7 +94,7 @@ export async function editUser(users, actor, target, ch, hash) {
 export function deleteUser(users, actor, target, confirm) {
   target = norm(target);
   if (!users[target]) return { error: "No such user." };
-  if (norm(confirm) !== target) return { error: "Type the user's email to confirm." };
+  if (norm(confirm) !== target) return { error: "Type the user's email or username to confirm." };
   if (target === norm(actor)) return { error: "You cannot delete yourself." };
   const next = { ...users }; delete next[target];
   if (activeAdmins(next) < 1) return { error: "There must stay at least one active admin." };
@@ -107,7 +115,7 @@ export async function changeOwn(user, current, next, hash, verify) {
 export const MUST_OPEN = ["/account", "/account.html", "/api/password", "/api/logout", "/api/me", "/api/sessions", "/style.css", "/account.js", "/favicon.svg"];
 export const mustChangeAllows = (path) => MUST_OPEN.some((p) => path === p || path === p + "/" || path.startsWith(p + "?"));
 
-export const publicUser = (u) => ({ email: u.email, name: u.name, role: u.role, lang: u.lang || "en", disabled: !!u.disabled,
+export const publicUser = (u) => ({ email: u.email, username: isUsername(u.email), name: u.name, role: u.role, lang: u.lang || "en", disabled: !!u.disabled,
   google: canGoogle(u), password: canPassword(u), hasPassword: !!u.hash, mustChange: !!u.mustChange,
   created: u.created || null, lastLogin: u.lastLogin || null, lastVia: u.lastVia || null });
 

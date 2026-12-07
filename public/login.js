@@ -1,14 +1,14 @@
 // The login page, in two languages: email + password (/api/login) or Google (an existing user only, /api/google).
 (()=>{
 const TX={
- en:{title:"Sign in",email:"Email",password:"Password",submit:"Sign in",or:"or",google:"Sign in with Google",busy:"Signing in…",
+ en:{title:"Sign in",email:"Email or username",password:"Password",submit:"Sign in",or:"or",google:"Sign in with Google",busy:"Signing in…",
   loading:"Google is still loading, please try again.",gfail:"Google sign-in could not start. Please use your email and password.",
-  wrong:"Wrong email or password.",many:"Too many tries. Please wait and try again later, or sign in with Google.",empty:"Please enter your email and password.",
+  wrong:"Wrong email, username or password.",many:"Too many tries. Please wait and try again later, or sign in with Google.",empty:"Please enter your email or username, and your password.",
   net:"No connection. Please try again.",google_err:"Google sign-in failed.",nogoogle:"Google sign-in is switched off for this account. Please use your email and password.",
   notcreated:"Account is not created. Please contact {c} to create an account."},
- hr:{title:"Prijava",email:"E-pošta",password:"Lozinka",submit:"Prijava",or:"ili",google:"Prijava putem Googlea",busy:"Prijava u tijeku…",
+ hr:{title:"Prijava",email:"E-pošta ili korisničko ime",password:"Lozinka",submit:"Prijava",or:"ili",google:"Prijava putem Googlea",busy:"Prijava u tijeku…",
   loading:"Google se još učitava, pokušajte ponovno.",gfail:"Prijava putem Googlea nije uspjela. Prijavite se e-poštom i lozinkom.",
-  wrong:"Pogrešna e-pošta ili lozinka.",many:"Previše pokušaja. Pričekajte pa pokušajte kasnije ili se prijavite putem Googlea.",empty:"Upišite e-poštu i lozinku.",
+  wrong:"Pogrešna e-pošta, korisničko ime ili lozinka.",many:"Previše pokušaja. Pričekajte pa pokušajte kasnije ili se prijavite putem Googlea.",empty:"Upišite e-poštu i lozinku.",
   net:"Nema veze. Pokušajte ponovno.",google_err:"Prijava putem Googlea nije uspjela.",nogoogle:"Za ovaj račun prijava putem Googlea je isključena. Prijavite se e-poštom i lozinkom.",
   notcreated:"Račun nije otvoren. Za otvaranje računa javite se na {c}."}};
 const ck=(document.cookie.match(/(?:^|;\s*)lang=(en|hr)/)||[])[1];
