@@ -145,3 +145,12 @@ if(box)fetch(box.dataset.episode).then(r=>r.json()).then(ep=>{
   const hook=()=>{const slot=box.querySelector(".st-slot");if(!slot){setTimeout(hook,300);return}new MutationObserver(early).observe(slot,{childList:true});early()};
   hook();
 }).catch(()=>{})})();
+// the end of the tour: the host waves, and a few seconds later the stage steps aside by itself and the normal page is there,
+// from its top (unless the listener has started something again meanwhile)
+(()=>{const box=document.querySelector(".pod[data-stage][data-episode]");if(!box)return;
+const hook=()=>{const a=box.querySelector("audio");if(!a){setTimeout(hook,300);return}let t=0;
+  a.addEventListener("ended",()=>{clearTimeout(t);t=setTimeout(()=>{if(!a.ended||box.classList.contains("away"))return;
+    if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+    const d=box.querySelector(".st-det");if(d)d.click();scrollTo(0,0);setTimeout(()=>scrollTo(0,0),80)},4000)});
+  ["play","seeking"].forEach(e=>a.addEventListener(e,()=>clearTimeout(t)))};
+hook()})();
