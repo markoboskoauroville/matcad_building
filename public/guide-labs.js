@@ -1,6 +1,6 @@
 // The guide's waits (vendor/podcast.js stage mode, PodLabs). The player draws the same pair for each (Skip + Watch / Done / Try it),
 // with its countdown and the "For later" list (pod-core.js POLICY); a lab only says what it is (kind) and mounts its content.
-//   film: {lab:"film", src, poster, label, cap}   plays in the slot; ends -> the guide continues by itself
+//   film: {lab:"film", src, poster, label, cap, subs?}   plays in the slot (subs: a WebVTT track, on); ends -> the guide continues by itself
 //   q:    {lab:"q", q:"<questionnaire id>", ids:[question ids], title}   the same fields and save as the questionnaire (QForm.mount)
 //   calc: {lab:"calc", calc:"<id>", title}   the calculation mockup to try in the slot (CalcView, the calculations page's own module)
 (()=>{
@@ -9,6 +9,7 @@ const hr=document.documentElement.lang==="hr";
 PL.add("film",{kind:"film",title:hr?"Film":"Film",mount(el,arg,ctx){
   const v=document.createElement("video");v.controls=true;v.playsInline=true;v.preload="auto";
   if(arg.poster)v.poster=arg.poster;if(arg.label)v.setAttribute("aria-label",arg.label);v.src=arg.src;
+  if(arg.subs){const t=document.createElement("track");t.kind="subtitles";t.srclang=hr?"hr":"en";t.label=hr?"HR":"EN";t.src=arg.subs;t.default=true;v.appendChild(t)}
   el.appendChild(v);if(arg.cap){const c=document.createElement("p");c.className="st-cap";c.textContent=arg.cap;el.appendChild(c)}
   v.addEventListener("ended",()=>ctx.done(),{once:true});
   ctx.onclose=()=>{v.pause();v.removeAttribute("src");v.load()};

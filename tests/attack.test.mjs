@@ -312,11 +312,11 @@ test("storage: one key per user; two saves at once keep both; the old single val
 test("the film page: a signed-out request for the film, its subtitles or its page is refused; signed in it plays with byte ranges", async () => {
   const env = await site();
   const chunk = 1000, film = new Uint8Array(2500).map((_, i) => i % 251);
-  for (let i = 0; i * chunk < film.length; i++) await env.DB.put(`site:/media/films/one/lesson.en.mp4#${i}`, film.slice(i * chunk, (i + 1) * chunk).buffer);
-  await env.DB.put("site:/media/films/one/lesson.en.mp4", new ArrayBuffer(0), { metadata: { type: "video/mp4", parts: 3, size: film.length, chunk } });
+  for (let i = 0; i * chunk < film.length; i++) await env.DB.put(`site:/media/films/one/lesson-v6.en.mp4#${i}`, film.slice(i * chunk, (i + 1) * chunk).buffer);
+  await env.DB.put("site:/media/films/one/lesson-v6.en.mp4", new ArrayBuffer(0), { metadata: { type: "video/mp4", parts: 3, size: film.length, chunk } });
   await env.DB.put("site:/media/films/one/lesson.en.vtt", "WEBVTT\n\n00:00.000 --> 00:01.000\nprivate line", { metadata: { type: "text/vtt; charset=utf-8" } });
   await env.DB.put("site:/film/one/index.html", "<!doctype html><p>private film page</p>", { metadata: { type: "text/html; charset=utf-8" } });
-  for (const p of ["/media/films/one/lesson.en.mp4", "/media/films/one/lesson.en.vtt", "/film/one/", "/hr/film/one/"]) {
+  for (const p of ["/media/films/one/lesson-v6.en.mp4", "/media/films/one/lesson.en.vtt", "/film/one/", "/hr/film/one/"]) {
     for (const range of ["bytes=0-99", "bytes=1500-", ""]) {
       const r = await call(env, "GET", p, { headers: range ? { range } : {} });
       assert.equal(r.status, 302, p + " " + range); assert.equal(r.headers.get("location"), ORIGIN + "/login", p);
@@ -326,7 +326,7 @@ test("the film page: a signed-out request for the film, its subtitles or its pag
     assert.equal(head.status, 302, "HEAD " + p);
   }
   const cookie = await login(env, USER);
-  const r = await call(env, "GET", "/media/films/one/lesson.en.mp4", { cookie, headers: { range: "bytes=900-1099" } });
+  const r = await call(env, "GET", "/media/films/one/lesson-v6.en.mp4", { cookie, headers: { range: "bytes=900-1099" } });
   assert.equal(r.status, 206); assert.equal(r.headers.get("content-range"), "bytes 900-1099/2500"); assert.equal(r.headers.get("content-length"), "200");
   const page = await call(env, "GET", "/film/one/", { cookie }); assert.equal(page.status, 200); assert.ok(page.text.includes("private film page"));
 });
