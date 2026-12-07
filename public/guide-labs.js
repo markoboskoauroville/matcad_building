@@ -27,14 +27,14 @@ const mmss=t=>{t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+":"+String
 PL.add("film",{kind:"film",title:hr?"Film":"Film",mount(el,arg,ctx){
   const v=document.createElement("video");v.playsInline=true;v.preload="auto";
   if(arg.poster)v.poster=arg.poster;if(arg.label)v.setAttribute("aria-label",arg.label);v.src=arg.src;
-  if(arg.subs){const t=document.createElement("track");t.kind="subtitles";t.srclang=hr?"hr":"en";t.label=hr?"HR":"EN";t.src=arg.subs;t.default=true;v.appendChild(t)}
+  if(arg.subs){const t=document.createElement("track");t.kind="subtitles";t.srclang=hr?"hr":"en";t.label=hr?"HR":"EN";t.src=arg.subs;v.appendChild(t);t.track.mode="hidden"}
   el.appendChild(v);if(arg.cap){const c=document.createElement("p");c.className="st-cap";c.textContent=arg.cap;el.appendChild(c)}
   const B=(c,l,ic)=>`<button type="button" class="pb ${c}" aria-label="${l}" title="${l}">${ic}</button>`;
   const bar=document.createElement("div");bar.className="fx-bar";
   bar.innerHTML=`<input class="fx-seek" type="range" min="0" max="1000" step="1" value="0" aria-label="${FT.pos}">
    <div class="fx-row"><span class="fx-time mono">0:00 / 0:00</span>
    <div class="fx-tp">${B("fx-prev",FT.prev,FI.prev)}${B("fx-back",FT.back,FI.back)}${B("fx-pp pod-pp",FT.pause,FI.pause)}${B("fx-fwd",FT.fwd,FI.fwd)}${B("fx-next",FT.next,FI.next)}</div>
-   <div class="fx-rt">${arg.subs?`<button type="button" class="pb fx-cc" aria-pressed="true" aria-label="${FT.subs}" title="${FT.subs}">CC</button>`:""}${document.fullscreenEnabled?B("fx-full",FT.full,FI.full):""}</div></div>`;
+   <div class="fx-rt">${arg.subs?`<button type="button" class="pb fx-cc" aria-pressed="false" aria-label="${FT.subs}" title="${FT.subs}">CC</button>`:""}${document.fullscreenEnabled?B("fx-full",FT.full,FI.full):""}</div></div>`;
   el.appendChild(bar);
   const $=c=>bar.querySelector(c),seek=$(".fx-seek"),time=$(".fx-time"),pp=$(".fx-pp");let drag=false;
   const paint=()=>{const d=v.duration||0,t=v.currentTime||0;if(!drag)seek.value=d?Math.round(t/d*1000):0;seek.style.setProperty("--p",(d?t/d*100:0)+"%");
@@ -44,7 +44,7 @@ PL.add("film",{kind:"film",title:hr?"Film":"Film",mount(el,arg,ctx){
   const jump=d=>{v.currentTime=Math.max(0,Math.min((v.duration||1e9)-0.2,v.currentTime+d));paint()};
   ["timeupdate","durationchange","loadedmetadata","seeked"].forEach(t=>v.addEventListener(t,paint));
   ["play","pause"].forEach(t=>v.addEventListener(t,ppPaint));
-  seek.addEventListener("input",()=>{drag=true;if(v.duration)v.currentTime=seek.value/1000*v.duration;paint()});seek.addEventListener("change",()=>{drag=false});
+  seek.addEventListener("input",()=>{drag=true;if(v.duration){const t=seek.value/1000*v.duration;v.currentTime=Math.min(t,v.duration-0.2)}paint()});seek.addEventListener("change",()=>{drag=false});
   pp.onclick=toggle;v.addEventListener("click",toggle);$(".fx-back").onclick=()=>jump(-10);$(".fx-fwd").onclick=()=>jump(10);
   const leaveFilm=()=>{if(v.duration&&v.currentTime>v.duration*0.9)ctx.done();else ctx.skip()};
   $(".fx-next").onclick=leaveFilm;
