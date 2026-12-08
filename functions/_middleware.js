@@ -49,12 +49,16 @@ async function handle(ctx) {
   const { request, env } = ctx;
   const url = new URL(request.url);
   const p = url.pathname;
-  const bad = writeAllowed(request.method, request.headers, url.origin);   // CSRF: every write from this site's own pages only
+  // /api/v1/*: for programs. Signed by an access key in the Authorization header, which no other site can make a browser send,
+  // so the same-site rule for writes does not apply to it; the handler checks the key itself and takes no cookie.
+  const keyed = p.startsWith("/api/v1/") && /^Bearer [A-Za-z0-9_-]{30,80}$/.test(request.headers.get("authorization") || "");
+  const bad = keyed ? null : writeAllowed(request.method, request.headers, url.origin);   // CSRF: every write from this site's own pages only
   if (bad) return withSec(json({ error: bad === "origin" ? "This request did not come from this site." : "Wrong request type." }, 403));
   if (!["GET", "HEAD", "OPTIONS", "DELETE"].includes(request.method) && !(request.method === "PUT" && /^\/api\/files\/[0-9a-f]{24}$/.test(p))) {
     const len = Number(request.headers.get("content-length"));
     if (len > MAX_BODY) return withSec(json({ error: "Too large." }, 413));
   }
+  if (p.startsWith("/api/v1/")) return keyed ? withSec(await ctx.next(), NOSTORE) : withSec(json({ error: "This address is for programs: send your access key as  Authorization: Bearer <key>." }, 401));
   if (OPEN.has(p) || OPEN_PREFIX.some((x) => p === x || p.startsWith(x + "/"))) return withSec(await ctx.next(), NOSTORE);
   const who = await readSession(env, request, ctx);
   if (!who) {
