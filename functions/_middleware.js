@@ -31,6 +31,12 @@ async function inlineHashes(buf) {
 // at the end of a request that wrote, the pending count is added to "kvw:<day>" (one more write). If the binding cannot be wrapped,
 // nothing is counted and the admin page says so.
 let pending = 0;
+// The language of a signed-in user who has not chosen one yet: the plain "lang" cookie (set by /api/lang), else the browser's first language.
+function langOf(request) {
+  const m = /(?:^|;\s*)lang=(en|hr)\b/.exec(request.headers.get("cookie") || "");
+  if (m) return m[1];
+  return /^\s*hr\b/i.test(request.headers.get("accept-language") || "") ? "hr" : "en";
+}
 function wrap(env) {
   if (!env.DB || env.DB.__counted) return;
   const db = env.DB;
